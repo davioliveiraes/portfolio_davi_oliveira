@@ -15,9 +15,10 @@ from django.http import (
 from django.shortcuts import redirect, render
 from django.template.response import TemplateResponse
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 
 from .forms import ContactForm
-from .links import get_hub_links
+from .links import get_hub_links, get_social_links
 from .models import Certification, Experience, Project, SkillCategory
 
 logger = logging.getLogger(__name__)
@@ -71,17 +72,42 @@ def sitemap_view(
     )
 
 
+# Rótulos curtos dos filtros de projeto, na ordem do design aprovado. Uma
+# categoria nova cadastrada no modelo entra no fim, com o rótulo do próprio modelo.
+FILTER_LABELS = {
+    Project.Category.EMPRESARIAL.value: _("Empresariais"),
+    Project.Category.TECNICO.value: _("Técnicos"),
+    Project.Category.SITES.value: _("Sites & landing pages"),
+}
+
+
+def _project_filters():
+    choices = dict(Project.Category.choices)
+    ordered = [value for value in FILTER_LABELS if value in choices]
+    ordered += [value for value in choices if value not in FILTER_LABELS]
+    return [
+        {"value": value, "label": FILTER_LABELS.get(value, choices[value])}
+        for value in ordered
+    ]
+
+
+def _palette_projects(projects):
+    """Projetos reais para a busca (⌘K), com âncora estável pelo id do registro."""
+    return [{"id": f"projeto-{p.pk}", "title": p.title_i18n} for p in projects]
+
+
 def _home_context(form=None):
     """Contexto completo da one-page (todas as seções em uma renderização)."""
+    projects = list(Project.objects.all())
+    certifications = list(Certification.objects.all())
     return {
         "experiences": Experience.objects.all(),
         "categories": SkillCategory.objects.prefetch_related("skills"),
-        "projects": Project.objects.all(),
-        "filters": [
-            {"label": label, "value": value}
-            for value, label in Project.Category.choices
-        ],
-        "certifications": Certification.objects.all(),
+        "projects": projects,
+        "palette_projects": _palette_projects(projects),
+        "filters": _project_filters(),
+        "certifications": certifications,
+        "certification_hours": sum(cert.hours or 0 for cert in certifications),
         "form": form or ContactForm(),
         # Diz ao base.html que a nav deve usar âncoras internas (não links
         # para /curriculo): só esta página tem as seções de fato.
@@ -90,8 +116,16 @@ def _home_context(form=None):
 
 
 def home(request):
-    """Hub pessoal minimalista (link-in-bio). Conteúdo completo mora em /curriculo."""
-    return render(request, "core/home.html", {"links": get_hub_links()})
+    """Hub pessoal (link-in-bio). Conteúdo completo mora em /curriculo."""
+    return render(
+        request,
+        "core/home.html",
+        {
+            "links": get_hub_links(),
+            "social_links": get_social_links(),
+            "palette_projects": _palette_projects(Project.objects.all()),
+        },
+    )
 
 
 def curriculo(request):

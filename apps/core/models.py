@@ -185,6 +185,15 @@ class Experience(TranslatableMixin, models.Model):
     def details_list(self):
         return [d.strip() for d in self.i18n("details").splitlines() if d.strip()]
 
+    # Marcas de período em aberto ("Ago 2026 até hoje", "to present"). O período
+    # é texto livre no admin, então o selo "Atual" sai dele, sem campo novo.
+    CURRENT_PERIOD_MARKERS = ("até hoje", "atual", "presente", "present", "current")
+
+    @property
+    def is_current(self):
+        period = f"{self.period} {self.period_en}".lower()
+        return any(marker in period for marker in self.CURRENT_PERIOD_MARKERS)
+
 
 class Certification(TranslatableMixin, models.Model):
     name = models.CharField(_("Nome"), max_length=200)

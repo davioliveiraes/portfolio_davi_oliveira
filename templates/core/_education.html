@@ -1,38 +1,49 @@
-{% load static i18n %}
-<section id="formacao" class="section">
-    <div class="section-head reveal">
-        <span class="kicker">{% trans "Formação" %}</span>
-        <h2 class="section-title">{% trans "Formação e certificações" %}</h2>
-    </div>
-    <div class="edu-grid">
-        <div class="edu-card reveal">
-            <h3>{% trans "Bacharelado em Engenharia de Software" %}</h3>
-            <p class="edu-inst">{% trans "UNOPAR, Universidade Norte do Paraná" %}</p>
-            <p class="edu-period">{% trans "2022 a 2025" %} · {% trans "Concluído" %}</p>
+{% load i18n portfolio %}
+<section class="section" id="formacao" aria-labelledby="education-title">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">{% trans "Formação" %}</p>
+            <h2 id="education-title">{% trans "Aprendizado" %}<br><em>{% trans "em movimento." %}</em></h2>
         </div>
-        <div class="edu-card reveal">
+        <p>{% trans "Formação acadêmica e aprendizado contínuo para transformar conhecimento em prática." %}</p>
+    </div>
+    <div class="education-grid">
+        <article class="education">
+            <p class="eyebrow">2022–2025</p>
+            {% trans "Bacharelado em Engenharia de Software" as course %}
+            <h3>{{ course|accent }}</h3>
+            <p>{% trans "UNOPAR, Universidade Norte do Paraná" %}</p>
+            <span class="education-status">{% trans "Concluído" %}</span>
+        </article>
+        <article class="education">
+            <p class="eyebrow">2018–2019</p>
             <h3>{% trans "Sistemas de Informação" %}</h3>
-            <p class="edu-inst">{% trans "UFC, Universidade Federal do Ceará" %}</p>
-            <p class="edu-period">{% trans "2018 a 2019" %} · {% trans "Incompleto" %}</p>
-        </div>
-        <div class="edu-card reveal">
+            <p>{% trans "UFC, Universidade Federal do Ceará" %}</p>
+            <span class="education-status">{% trans "Incompleto" %}</span>
+        </article>
+        <article class="education">
+            <p class="eyebrow">2015–2017</p>
             <h3>{% trans "Técnico em Informática" %}</h3>
-            <p class="edu-inst">EEEP Osmira Eduardo de Castro</p>
-            <p class="edu-period">{% trans "2015 a 2017" %} · {% trans "Concluído" %}</p>
-        </div>
+            <p>EEEP Osmira Eduardo de Castro</p>
+            <span class="education-status">{% trans "Concluído" %}</span>
+        </article>
     </div>
-    <h3 class="certs-title reveal">{% trans "Certificações" %}</h3>
-    <div class="carousel certs-carousel" id="certsCarousel">
-        <div class="carousel-viewport" role="region" tabindex="0" aria-label="{% trans 'Certificações' %}">
-            <div class="carousel-track certs-grid">
-                {% for cert in certifications %}
-                <div class="cert-row reveal">
-                    <span class="cert-name">{{ cert.name_i18n }}</span>
-                    <span class="cert-meta">{{ cert.institution }}{% if cert.hours %} · {{ cert.hours }}h{% endif %}</span>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-        {% include "core/_carousel_controls.html" %}
+    {% if certifications %}
+    <div class="cert-heading">
+        <h3>{% trans "Cursos & certificações" %}</h3>
+        {# Totais calculados a partir dos registros do admin #}
+        <span class="muted">{% blocktrans count counter=certifications|length %}{{ counter }} certificação{% plural %}{{ counter }} certificações{% endblocktrans %}{% if certification_hours %} · {{ certification_hours }}h{% endif %}</span>
     </div>
+    <div class="carousel" data-carousel>
+    <div class="carousel-track certs-track" tabindex="0" role="region" aria-roledescription="{% trans 'carrossel' %}" aria-label="{% trans 'Cursos & certificações' %}">
+        {% for cert in certifications %}
+        <article class="cert">
+            <h4>{{ cert.name_i18n|accent }}</h4>
+            <p>{{ cert.institution }}{% if cert.hours %}<span>{{ cert.hours }}h</span>{% endif %}</p>
+        </article>
+        {% endfor %}
+    </div>
+    {% include "core/_carousel_controls.html" %}
+    </div>
+    {% endif %}
 </section>

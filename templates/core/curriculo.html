@@ -1,6 +1,8 @@
 {% extends 'base.html' %}
 {% load i18n %}
 
+{% block body_class %}resume{% endblock %}
+
 {% block title %}{% trans "Davi Oliveira - Currículo" %}{% endblock %}
 {% block meta_description %}{% trans 'Currículo completo de Davi Oliveira: projetos, competências, experiência profissional e formação em Engenharia de Software, dados e IA aplicada.' %}{% endblock %}
 {% block og_title %}{% trans 'Davi Oliveira, Engenheiro de Software | Dados | IA Aplicada' %}{% endblock %}
@@ -8,23 +10,37 @@
 
 {% block content %}
 {% include "core/_hero.html" %}
-<hr class="rule">
+{% include "core/_disciplines.html" %}
+{% include "core/_about.html" %}
 {% include "core/_projects.html" %}
-<hr class="rule">
 {% include "core/_skills.html" %}
-<hr class="rule">
 {% include "core/_experience.html" %}
-<hr class="rule">
 {% include "core/_education.html" %}
-<hr class="rule">
 {% include "core/_contact.html" %}
+{% endblock %}
+
+{% block dialogs %}
+<dialog id="project-dialog" class="project-dialog" aria-labelledby="project-dialog-title">
+    <button type="button" class="icon-btn dialog-close floating-close" aria-label="{% trans 'Fechar' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    <div id="project-dialog-content"></div>
+</dialog>
 {% endblock %}
 
 {% block extra_js %}
 {% if form.errors or contact_sent %}
 <script>
+    // Volta o visitante para o formulário (erros) ou para a confirmação.
+    // O foco vem depois do "load": o navegador trata a âncora #contatos ao
+    // fim do carregamento e limparia um foco dado antes.
     window.addEventListener('DOMContentLoaded', function () {
-        document.getElementById('contatos').scrollIntoView({ behavior: 'instant' });
+        var target = document.getElementById('contact-success') || document.getElementById('contatos');
+        target.scrollIntoView({ behavior: 'instant' });
+    });
+    window.addEventListener('load', function () {
+        setTimeout(function () {
+            var focusTarget = document.querySelector('#contact-form [aria-invalid="true"]') || document.getElementById('contact-success');
+            if (focusTarget) focusTarget.focus({ preventScroll: true });
+        }, 0);
     });
 </script>
 {% endif %}

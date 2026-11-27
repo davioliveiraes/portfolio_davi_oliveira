@@ -1,41 +1,42 @@
-{% load static i18n %}
-<section id="experiencia" class="section">
-    <div class="section-head reveal">
-        <span class="kicker">{% trans "Experiência" %}</span>
-        <h2 class="section-title">{% trans "Onde eu trabalhei" %}</h2>
-    </div>
-    <div class="carousel exp-carousel" id="expCarousel">
-        <div class="carousel-viewport" role="region" tabindex="0" aria-label="{% trans 'Experiência' %}">
-            <div class="carousel-track exp-grid">
-                {% for experience in experiences %}
-                <article class="exp-card reveal">
-                    <div class="exp-card-head">
-                        <p class="exp-num">{{ forloop.counter|stringformat:"02d" }}</p>
-                        <div>
-                            <h3 class="exp-role" id="experience-role-{{ experience.pk }}">{{ experience.role_i18n }}</h3>
-                            {% if experience.company_url %}
-                            <a href="{{ experience.company_url }}" target="_blank" rel="noopener" class="exp-company" id="experience-company-{{ experience.pk }}">{{ experience.company }}</a>
-                            {% else %}
-                            <span class="exp-company" id="experience-company-{{ experience.pk }}">{{ experience.company }}</span>
-                            {% endif %}
-                            <p class="exp-period">{{ experience.period_i18n }}</p>
-                        </div>
-                    </div>
-                    <div class="exp-details-scroll" tabindex="0" role="region"
-                         aria-labelledby="experience-role-{{ experience.pk }} experience-company-{{ experience.pk }}">
-                        <ul class="exp-details">
-                            {% for detail in experience.details_list %}
-                            <li>{{ detail }}</li>
-                            {% endfor %}
-                        </ul>
-                    </div>
-                    {% if experience.skills_i18n %}
-                    <p class="exp-skills">{{ experience.skills_i18n }}</p>
-                    {% endif %}
-                </article>
-                {% endfor %}
-            </div>
+{% load i18n portfolio %}
+<section class="section experience-section" id="experiencia" aria-labelledby="experience-title">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">{% trans "Trajetória" %}</p>
+            <h2 id="experience-title">{% trans "Experiência que" %}<br><em>{% trans "se conecta." %}</em></h2>
         </div>
-        {% include "core/_carousel_controls.html" %}
+        <p>{% trans "Tecnologia, operação e negócio. Cada etapa contribui para a forma como construo soluções hoje." %}</p>
     </div>
+    {% if experiences %}
+    {# Carrossel na ordem do admin (mais recente primeiro). Cada cargo mostra todas as atividades: sem rolagem interna no card #}
+    <div class="carousel" data-carousel>
+    <div class="carousel-track experience-track" tabindex="0" role="region" aria-roledescription="{% trans 'carrossel' %}" aria-label="{% trans 'Experiência' %}">
+        {% for experience in experiences %}
+        <article class="experience">
+            <div class="experience-date">
+                <span>{{ experience.period_i18n }}</span>
+                {% if experience.is_current %}<span class="current-label">{% trans "Atual" %}</span>{% endif %}
+            </div>
+            <div class="experience-content">
+                <h3>{{ experience.role_i18n|accent }}</h3>
+                <p class="company">{% if experience.company_url %}<a href="{{ experience.company_url }}" target="_blank" rel="noopener">{{ experience.company }}</a>{% else %}{{ experience.company }}{% endif %}</p>
+                {% if experience.details_list %}
+                <ul>
+                    {% for detail in experience.details_list %}
+                    <li>{{ detail|accent }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+                {% if experience.skills_i18n %}
+                <p class="experience-skills">{{ experience.skills_i18n }}</p>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% include "core/_carousel_controls.html" %}
+    </div>
+    {% else %}
+    <p class="empty-state">{% trans "Em breve." %}</p>
+    {% endif %}
 </section>

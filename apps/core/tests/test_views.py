@@ -1,3 +1,5 @@
+import json
+import re
 from smtplib import SMTPException
 from unittest.mock import patch
 
@@ -28,11 +30,50 @@ class TestHomePage:
         html = client.get(reverse("core:home")).content.decode()
         assert f'href="{reverse("core:curriculo")}"' in html
 
-    def test_home_renders_hub_card_title_and_subtitle(self, client: Client):
+    def test_home_first_button_is_the_resume(self, client: Client):
         html = client.get(reverse("core:home")).content.decode()
-        card = html.split('class="hub-link"', 1)[1].split("</a>", 1)[0]
-        assert "Currículo" in card
-        assert "Experiência, projetos e formação" in card
+        button = html.split('class="hub-button primary"', 1)[1].split("</a>", 1)[0]
+        assert f'href="{reverse("core:curriculo")}"' in button
+        assert "Portfólio &amp; currículo" in button
+
+    def test_home_buttons_point_to_real_destinations(self, client: Client):
+        html = client.get(reverse("core:home")).content.decode()
+        buttons = html.split('<nav class="hub-buttons"', 1)[1].split("</nav>", 1)[0]
+        curriculo = reverse("core:curriculo")
+        for href in (f"{curriculo}#projetos", f"{curriculo}#contatos"):
+            assert f'href="{href}"' in buttons
+        # PDF oficial, com o mesmo nome de download do resto do site
+        assert (
+            'href="/static/docs/curriculo.pdf" download="davi-oliveira-profile.pdf"'
+            in buttons
+        )
+
+    def test_home_buttons_come_right_after_the_short_intro(self, client: Client):
+        html = client.get(reverse("core:home")).content.decode()
+        main = html.split('id="main-content"', 1)[1]
+        # Nada entre a apresentação e os botões: no máximo foto, nome e 2 linhas
+        intro = main.split('<nav class="hub-buttons"', 1)[0]
+        assert intro.count("<p") == 2
+        assert "hub-explore" not in html and "discipline-strip" not in html
+
+    def test_home_social_buttons_open_in_new_tab(self, client: Client):
+        html = client.get(reverse("core:home")).content.decode()
+        social = html.split('<nav class="hub-social"', 1)[1].split("</nav>", 1)[0]
+        for name in ("LinkedIn", "GitHub", "Instagram", "YouTube"):
+            assert name in social
+        assert social.count('target="_blank" rel="noopener"') == 4
+
+    def test_home_does_not_mention_current_job(self, client: Client):
+        html = client.get(reverse("core:home")).content.decode()
+        main = html.split('id="main-content"', 1)[1].split("</main>", 1)[0]
+        assert "Apex" not in main
+        assert "tráfego pago" not in html
+
+    def test_home_has_no_location_line(self, client: Client):
+        html = client.get(reverse("core:home")).content.decode()
+        main = html.split('id="main-content"', 1)[1].split("</main>", 1)[0]
+        assert "Morada Nova" not in main
+        assert "hub-location" not in html
 
     def test_home_has_legacy_hash_redirect_script(self, client: Client):
         html = client.get(reverse("core:home")).content.decode()
@@ -57,18 +98,26 @@ class TestHomePage:
         assert f'<link rel="alternate" hreflang="en" href="{host}/en/">' in html
         assert f'<link rel="alternate" hreflang="x-default" href="{host}/">' in html
 
-    def test_home_has_minimal_header_without_shared_chrome(self, client: Client):
-        # No hub, nav/⌘K/CV do header global ficam fora: a página é enxuta.
+    def test_home_shares_header_with_search_menu_and_resume(self, client: Client):
+        # O hub usa o mesmo cabeçalho do currículo: busca, tema, menu móvel
+        # e o PDF oficial no menu.
         html = client.get(reverse("core:home")).content.decode()
-        assert 'id="siteNav"' not in html
-        assert 'id="paletteTrigger"' not in html
-        assert 'id="cvButton"' not in html
-        assert 'id="themeToggle"' in html
+        for element_id in ('id="siteNav"', 'id="paletteTrigger"', 'id="themeToggle"'):
+            assert element_id in html
+        assert 'aria-controls="mobile-nav"' in html
+        assert (
+            'href="/static/docs/curriculo.pdf" download="davi-oliveira-profile.pdf"'
+            in html
+        )
 
-    def test_home_domain_line_comes_from_settings(self, client: Client, settings):
-        settings.SITE_URL = "https://example.com"
-        html = client.get(reverse("core:home")).content.decode()
-        assert "EXAMPLE.COM" in html
+    def test_home_palette_lists_real_projects(self, client: Client):
+        response = client.get(reverse("core:home"))
+        projects = response.context["palette_projects"]
+        assert projects
+        assert all(p["id"].startswith("projeto-") for p in projects)
+        assert '<script id="palette-projects" type="application/json">' in (
+            response.content.decode()
+        )
 
 
 @pytest.mark.django_db
@@ -117,18 +166,83 @@ class TestCurriculoPage:
         assert "iBeize" in html
         assert "Ecommerce Control" not in html
 
-    def test_hero_tech_matches_resume_platforms(self, client: Client):
+    def test_hero_tech_matches_approved_design(self, client: Client):
         html = client.get(reverse("core:curriculo")).content.decode()
-        tech = html.split('class="hero-tech"', 1)[1].split("</div>", 1)[0]
-        assert "<span>Databricks</span>" in tech
-        assert "Power BI" not in tech
+        tech = html.split('class="hero-tech"', 1)[1].split("</p>", 1)[0]
+        for name in ("Python", "Django", "FastAPI", "SQL", "IA"):
+            assert name in tech
 
     def test_private_apex_repo_is_not_linked(self, client: Client):
         html = client.get(reverse("core:curriculo")).content.decode()
-        apex = html.split("Apex Acelera | Reports</h3>", 1)[1].split("</article>")[0]
+        apex = html.split("Apex Acelera | Reports</button></h3>", 1)[1]
+        apex = apex.split("<template", 1)[0]
         assert "github.com/davioliveiraes/apex-reports" not in html
-        # Sem nenhum link, o card também não tem o rodapé com a linha divisória
-        assert "card-foot" not in apex
+        # Sem repositório nem site: nenhum botão falso, só a indicação textual
+        assert "<a href=" not in apex
+        assert "Projeto empresarial" in apex
+
+    def test_projects_have_stable_anchors_filters_and_details(self, client: Client):
+        response = client.get(reverse("core:curriculo"))
+        html = response.content.decode()
+        projects = response.context["projects"]
+        for project in projects:
+            assert f'id="projeto-{project.pk}"' in html
+            assert f'<template id="tpl-projeto-{project.pk}">' in html
+        assert f"{len(projects)} projetos" in html
+        assert 'data-filter="all" aria-pressed="true"' in html
+
+    def test_projects_experience_and_courses_are_drag_carousels(self, client):
+        html = client.get(reverse("core:curriculo")).content.decode()
+        # Projetos, experiência e cursos: um trilho rolável e focável cada,
+        # com setas reais; habilidades e formação continuam em grade
+        assert html.count('<div class="carousel" data-carousel>') == 3
+        tracks = re.findall(r'<div class="carousel-track ([\w-]+)"[^>]*>', html)
+        assert tracks == ["projects-track", "experience-track", "certs-track"]
+        for tag in re.findall(r'<div class="carousel-track [^>]*>', html):
+            assert 'tabindex="0"' in tag and 'role="region"' in tag
+            assert 'aria-roledescription="carrossel"' in tag
+        assert html.count('aria-label="Anterior"') == 3
+        assert html.count('aria-label="Próximo"') == 3
+        assert 'class="skills-grid"' in html
+        assert 'class="education-grid"' in html
+
+    def test_every_experience_is_listed_in_full(self, client: Client):
+        response = client.get(reverse("core:curriculo"))
+        html = response.content.decode()
+        experiences = list(response.context["experiences"])
+        assert html.count('<article class="experience">') == len(experiences)
+        # Nada de atividades escondidas em rolagem interna do card
+        assert "exp-details-scroll" not in html
+        for experience in experiences:
+            assert experience.company in html
+            for detail in experience.details_list:
+                assert detail.split()[-1] in html
+        assert html.count('class="current-label"') == sum(
+            e.is_current for e in experiences
+        )
+
+    def test_certification_totals_come_from_records(self, client: Client):
+        response = client.get(reverse("core:curriculo"))
+        certifications = response.context["certifications"]
+        hours = sum(cert.hours or 0 for cert in certifications)
+        assert response.context["certification_hours"] == hours
+        html = response.content.decode()
+        assert f"{len(certifications)} certificações · {hours}h" in html
+        assert html.count('<article class="cert">') == len(certifications)
+
+    def test_skill_categories_are_all_visible(self, client: Client):
+        response = client.get(reverse("core:curriculo"))
+        html = response.content.decode()
+        categories = list(response.context["categories"])
+        assert html.count('<article class="skill">') == len(categories)
+
+    def test_ui_strings_are_translated_json(self, client: Client):
+        with override("en"):
+            html = client.get(reverse("core:curriculo")).content.decode()
+        payload = html.split('<script id="pf-i18n" type="application/json">', 1)[1]
+        strings = json.loads(payload.split("</script>", 1)[0])
+        assert strings["noResults"] == "No results. Try another term."
+        assert strings["switchLanguage"] == "Mudar para Português"
 
     @pytest.mark.parametrize(
         "language,path", [("pt-br", "/curriculo/"), ("en", "/en/curriculo/")]
@@ -157,31 +271,84 @@ class TestCurriculoPage:
 
         assert 'aria-labelledby="hero-title"' in hero
         assert 'id="hero-title"' in hero
-        assert "images/profile-cutout.webp" in hero
-        assert 'alt="Davi Oliveira"' in hero
+        # Fotografia aprovada, com dimensões para não deslocar o layout
+        assert "images/profile-editorial.webp" in hero
+        assert 'width="1086" height="1448"' in hero
+        assert 'alt="Retrato de Davi Oliveira"' in hero
         assert 'href="#projetos"' in hero
-        assert 'href="#contatos"' in hero
+        assert 'id="cvButton"' in hero
         assert 'class="hero-tech"' in hero
-        assert 'class="hero-circuit"' in hero
-        assert 'aria-hidden="true" focusable="false"' in hero
-        for layer in ("backend", "data", "ai"):
-            assert f'class="hero-art-{layer}"' in hero
+        assert "hero-circuit" not in hero
 
     @pytest.mark.parametrize(
-        "language,title,accent",
+        "language,lines",
         [
-            ("pt-br", "Programação e Dados", "Automações e IA."),
-            ("en", "Programming and Data", "Automation and AI."),
+            ("pt-br", ("Software.", "Dados.", "<em>IA aplicada.</em>")),
+            ("en", ("Software.", "Data.", "<em>Applied AI.</em>")),
         ],
     )
-    def test_hero_keeps_translated_content(self, client, language, title, accent):
+    def test_hero_keeps_translated_content(self, client, language, lines):
         with override(language):
             html = client.get(reverse("core:curriculo")).content.decode()
         hero = html.split('<section id="inicio"', 1)[1].split("</section>", 1)[0]
+        for line in lines:
+            assert line in hero
 
-        assert title in hero
-        assert accent in hero
-        assert f"03 / {'AI' if language == 'en' else 'IA'}" in hero
+    @pytest.mark.parametrize("language", ["pt-br", "en"])
+    def test_about_does_not_mention_current_job(self, client, language):
+        with override(language):
+            html = client.get(reverse("core:curriculo")).content.decode()
+        about = html.split('class="about-note"', 1)[1].split("</section>", 1)[0]
+        assert "Apex" not in about
+        # A empresa continua no histórico de experiência
+        experience = html.split('id="experiencia"', 1)[1].split("</section>", 1)[0]
+        assert "Apex Acelera" in experience
+
+    def test_english_page_translates_interface_and_content(self, client: Client):
+        with override("en"):
+            html = client.get(reverse("core:curriculo")).content.decode()
+        assert "View details for" in html
+        assert "Courses & certifications" in html
+        assert "Data Science Projects" in html
+        assert "Baixar currículo" not in html
+
+
+@pytest.mark.django_db
+class TestFavicon:
+    @pytest.mark.parametrize("url_name", ["core:home", "core:curriculo"])
+    def test_pages_link_the_brand_icon(self, client: Client, url_name):
+        html = client.get(reverse(url_name)).content.decode()
+        assert (
+            '<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">'
+            in html
+        )
+        assert 'href="/static/images/favicon-32.png" type="image/png"' in html
+        assert (
+            '<link rel="apple-touch-icon" href="/static/images/apple-touch-icon.png">'
+            in html
+        )
+
+    @pytest.mark.parametrize("url_name", ["core:home", "core:curriculo"])
+    def test_header_brand_shows_the_icon(self, client: Client, url_name):
+        html = client.get(reverse(url_name)).content.decode()
+        header = html.split('<header class="header">', 1)[1].split("</header>", 1)[0]
+        brand = header.split('class="brand"', 1)[1].split("</a>", 1)[0]
+        assert '<svg class="brand-icon"' in brand
+        assert 'aria-hidden="true"' in brand
+        assert 'aria-label="Davi Oliveira — Hub"' in brand
+
+    @pytest.mark.parametrize("url_name", ["core:home", "core:curriculo"])
+    def test_footer_brand_shows_the_icon(self, client: Client, url_name):
+        html = client.get(reverse(url_name)).content.decode()
+        footer = html.split('<footer class="footer">', 1)[1].split("</footer>", 1)[0]
+        brand = footer.split('class="brand"', 1)[1].split("</a>", 1)[0]
+        assert '<svg class="brand-icon"' in brand
+        assert f'href="{reverse("core:home")}"' in footer
+
+    def test_icon_files_exist(self, settings):
+        static_dir = settings.STATICFILES_DIRS[0] / "images"
+        for name in ("favicon.svg", "favicon-32.png", "apple-touch-icon.png"):
+            assert (static_dir / name).is_file()
 
 
 @pytest.mark.django_db
@@ -315,3 +482,53 @@ class TestContatoView:
         assert response.status_code == 200
         assert "core/curriculo.html" in [t.name for t in response.templates]
         assert response.context["form"].errors
+
+    def test_invalid_fields_are_marked_and_keep_submitted_values(self, client):
+        data = {"name": "Ana", "email": "invalido", "message": ""}
+        html = client.post(reverse("core:contato"), data).content.decode()
+        # Erro ligado ao campo para leitores de tela, valor digitado preservado
+        assert 'aria-invalid="true" aria-describedby="email-error"' in html
+        assert 'id="email-error"' in html
+        assert 'id="message-error"' in html
+        assert 'value="Ana"' in html
+        assert 'value="invalido"' in html
+        assert "form-success" not in html
+
+    def test_form_posts_to_backend_not_mailto(self, client: Client):
+        html = client.get(reverse("core:curriculo")).content.decode()
+        form = html.split('id="contact-form"', 1)[0].rsplit("<form", 1)[1]
+        assert f'action="{reverse("core:contato")}"' in form
+        assert 'method="post"' in form
+        assert "csrfmiddlewaretoken" in html
+
+
+@pytest.mark.django_db
+class TestLanguageSwitch:
+    def test_switch_keeps_page_and_anchor(self, client: Client):
+        response = client.post(
+            reverse("set_language"),
+            {"language": "en", "next": "/curriculo/#projetos"},
+        )
+        assert response.status_code == 302
+        assert response.url == "/en/curriculo/#projetos"
+
+    def test_switch_back_to_portuguese(self, client: Client):
+        # O formulário da página em inglês já envia o caminho em português
+        response = client.post(
+            reverse("set_language"),
+            {"language": "pt-br", "next": "/curriculo/#experiencia"},
+        )
+        assert response.url == "/curriculo/#experiencia"
+
+    @pytest.mark.parametrize(
+        "language,next_path,target",
+        [("pt-br", "/en/curriculo/", "en"), ("en", "/curriculo/", "pt-br")],
+    )
+    def test_header_form_targets_the_other_language(
+        self, client, language, next_path, target
+    ):
+        with override(language):
+            html = client.get(reverse("core:curriculo")).content.decode()
+        form = html.split('id="langForm"', 1)[1].split("</form>", 1)[0]
+        assert f'name="next" type="hidden" value="{next_path}"' in form
+        assert f'name="language" type="hidden" value="{target}"' in form

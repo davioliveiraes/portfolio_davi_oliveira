@@ -36,3 +36,8 @@ resume_claude.txt
 
 # Codex
 resume_codex.txt
+
+# Pacotes de handoff do redesign (referência local, fora do repositório)
+design-handoff/
+design-handoff.zip
+design-system-aprovado/

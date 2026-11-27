@@ -66,6 +66,21 @@ class TestContactForm:
 
     def test_widgets_have_placeholders(self):
         form = ContactForm()
-        assert form.fields["name"].widget.attrs["placeholder"] == "Seu nome"
-        assert form.fields["email"].widget.attrs["placeholder"] == "seu@email.com"
+        name_attrs = form.fields["name"].widget.attrs
+        email_attrs = form.fields["email"].widget.attrs
+        assert name_attrs["placeholder"] == "Como posso chamar você?"
+        assert email_attrs["placeholder"] == "voce@empresa.com"
         assert "placeholder" in form.fields["message"].widget.attrs
+        assert name_attrs["autocomplete"] == "name"
+        assert email_attrs["autocomplete"] == "email"
+
+    def test_errors_mark_fields_for_assistive_tech(self):
+        form = ContactForm(data={"name": "João", "email": "x", "message": ""})
+        assert not form.is_valid()
+        assert form.fields["email"].widget.attrs["aria-invalid"] == "true"
+        assert form.fields["email"].widget.attrs["aria-describedby"] == "email-error"
+        assert "aria-invalid" not in form.fields["name"].widget.attrs
+
+    def test_error_marks_do_not_leak_between_instances(self):
+        ContactForm(data={}).is_valid()
+        assert "aria-invalid" not in ContactForm().fields["name"].widget.attrs

@@ -1,10 +1,11 @@
-{% load static i18n %}
+{% load static i18n portfolio %}
 <!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="{% block meta_description %}{% trans 'Davi Oliveira, Engenheiro de Software: desenvolvimento, dados e IA aplicada para resolver problemas reais de negócio.' %}{% endblock %}">
+    <meta name="color-scheme" content="light dark">
     <title>{% block title %}{% trans "Davi Oliveira - Portfólio" %}{% endblock %}</title>
 
     <!-- URL canônica e versões por idioma (sem query string como ?sent=1).
@@ -33,7 +34,7 @@
         "@type": "Person",
         "name": "Davi Oliveira",
         "url": "{{ SITE_URL }}/",
-        "image": "{{ SITE_URL }}{% static 'images/profile-cutout.webp' %}",
+        "image": "{{ SITE_URL }}{% static 'images/profile-editorial.webp' %}",
         "jobTitle": "{% trans 'Engenheiro de Software' %}",
         "sameAs": [
             "https://github.com/davioliveiraes",
@@ -44,138 +45,133 @@
     }
     </script>
     <script>
+        // Antes da pintura: tema salvo ou o do sistema, e a marca de JS ativo
+        // (os controles que dependem de JS só aparecem com ela).
         (function () {
+            var root = document.documentElement;
+            root.classList.add('js');
             var theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
             try {
                 var saved = localStorage.getItem('theme');
                 if (saved === 'dark' || saved === 'light') theme = saved;
             } catch (e) {}
-            document.documentElement.setAttribute('data-theme', theme);
+            root.setAttribute('data-theme', theme);
         })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261026-hub-footer">
-    <link rel="icon" type="image/png" href="{% static 'images/icone_davi_oliveira.png' %}">
-    <link rel="apple-touch-icon" href="{% static 'images/icone_davi_oliveira.png' %}">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261127-footer-icon">
+    <!-- Ícone "d.": SVG nos navegadores atuais, PNG 32px de reserva e 180px para iPhone/iPad -->
+    <link rel="icon" href="{% static 'images/favicon-32.png' %}" type="image/png" sizes="32x32">
+    <link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
     {% block extra_css %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}" data-hub-url="{% url 'core:home' %}" data-resume-url="{% url 'core:curriculo' %}">
     <a class="skip-link" href="#main-content">{% trans "Pular para o conteúdo" %}</a>
-    {% block header %}
-    <header class="site-header">
-        <div class="container header-inner">
-            {% url 'core:curriculo' as curriculo_url %}
-            <a href="{% url 'core:home' %}" class="brand">
-                <img src="{% static 'images/logo-do.png' %}" alt="DO">
-                Davi Oliveira
+
+    <header class="header">
+        <div class="header-inner">
+            <a class="brand" href="{% url 'core:home' %}" aria-label="Davi Oliveira — Hub">
+                {% include "core/_brand_icon.html" %}
+                <span class="brand-name">davi<span class="brand-dot">.</span><span class="brand-surname">oliveira</span></span>
             </a>
-            <nav class="site-nav" id="siteNav" aria-label="{% trans 'Navegação principal' %}">
-                <a href="{% if is_curriculo %}#inicio{% else %}{{ curriculo_url }}#inicio{% endif %}" data-section="inicio" class="active" aria-current="location">{% trans "Início" %}</a>
-                <a href="{% if is_curriculo %}#projetos{% else %}{{ curriculo_url }}#projetos{% endif %}" data-section="projetos">{% trans "Projetos" %}</a>
-                <a href="{% if is_curriculo %}#habilidades{% else %}{{ curriculo_url }}#habilidades{% endif %}" data-section="habilidades">{% trans "Habilidades" %}</a>
-                <a href="{% if is_curriculo %}#experiencia{% else %}{{ curriculo_url }}#experiencia{% endif %}" data-section="experiencia">{% trans "Experiência" %}</a>
-                <a href="{% if is_curriculo %}#formacao{% else %}{{ curriculo_url }}#formacao{% endif %}" data-section="formacao">{% trans "Formação" %}</a>
-                <a href="{% if is_curriculo %}#contatos{% else %}{{ curriculo_url }}#contatos{% endif %}" data-section="contatos">{% trans "Contatos" %}</a>
+            <nav class="desktop-nav" id="siteNav" aria-label="{% trans 'Navegação principal' %}">
+                {% block desktop_nav %}{% include "core/_section_links.html" %}{% endblock %}
             </nav>
             <div class="header-actions">
-                <form action="{% url 'set_language' %}" method="post" id="langForm">
+                <form action="{% url 'set_language' %}" method="post" id="langForm" class="lang-form">
                     {% csrf_token %}
                     {% if LANGUAGE_CODE == 'en' %}
                     <input name="next" type="hidden" value="{{ pt_path }}">
                     <input name="language" type="hidden" value="pt-br">
+                    <button type="submit" class="language" lang="pt-BR" aria-label="Mudar para Português" title="English / Português">EN<span class="muted"> / PT</span></button>
                     {% else %}
                     <input name="next" type="hidden" value="{{ en_path }}">
                     <input name="language" type="hidden" value="en">
+                    <button type="submit" class="language" lang="en" aria-label="Switch to English" title="Português / English">PT<span class="muted"> / EN</span></button>
                     {% endif %}
-                    <button type="submit" class="hbtn hbtn-lang" title="Português / English">{% if LANGUAGE_CODE == 'en' %}EN{% else %}PT{% endif %}</button>
                 </form>
-                <button type="button" class="hbtn hbtn-icon" id="themeToggle" aria-label="{% trans 'Alternar tema' %}">
-                    <svg class="icon-moon" width="15" height="15" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M233.54 142.23a8 8 0 0 0-8-2 88.08 88.08 0 0 1-109.8-109.8 8 8 0 0 0-10-10 104.84 104.84 0 0 0-52.91 37A104 104 0 0 0 136 224a103.1 103.1 0 0 0 62.52-20.88 104.84 104.84 0 0 0 37-52.91 8 8 0 0 0-1.98-7.98Z"/></svg>
-                    <svg class="icon-sun" width="15" height="15" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M120 40V16a8 8 0 0 1 16 0v24a8 8 0 0 1-16 0Zm72 88a64 64 0 1 1-64-64 64.07 64.07 0 0 1 64 64Zm-16 0a48 48 0 1 0-48 48 48.05 48.05 0 0 0 48-48ZM58.34 69.66a8 8 0 0 0 11.32-11.32l-16-16a8 8 0 0 0-11.32 11.32Zm0 116.68-16 16a8 8 0 0 0 11.32 11.32l16-16a8 8 0 0 0-11.32-11.32ZM192 72a8 8 0 0 0 5.66-2.34l16-16a8 8 0 0 0-11.32-11.32l-16 16A8 8 0 0 0 192 72Zm5.66 114.34a8 8 0 0 0-11.32 11.32l16 16a8 8 0 0 0 11.32-11.32ZM40 120H16a8 8 0 0 0 0 16h24a8 8 0 0 0 0-16Zm88 88a8 8 0 0 0-8 8v24a8 8 0 0 0 16 0v-24a8 8 0 0 0-8-8Zm112-88h-24a8 8 0 0 0 0 16h24a8 8 0 0 0 0-16Z"/></svg>
+                <button type="button" class="icon-btn theme-toggle" id="themeToggle" aria-label="{% trans 'Alternar tema' %}">
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
                 </button>
-                <button type="button" class="hbtn hbtn-k" id="paletteTrigger" aria-label="{% trans 'Buscar (Ctrl+K)' %}">
-                    <svg width="14" height="14" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M229.66 218.34l-50.07-50.06a88.11 88.11 0 1 0-11.31 11.31l50.06 50.07a8 8 0 0 0 11.32-11.32ZM40 112a72 72 0 1 1 72 72 72.08 72.08 0 0 1-72-72Z"/></svg>
-                    <span>⌘K</span>
+                <button type="button" class="icon-btn search-toggle" id="paletteTrigger" aria-label="{% trans 'Buscar seções e ações' %}" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
                 </button>
-                <a href="{% static 'docs/curriculo.pdf' %}" download="davi-oliveira-profile.pdf" id="cvButton" class="hbtn hbtn-cv">
-                    {% trans "Currículo" %}
-                    <svg width="13" height="13" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.66 133.66l-72 72a8 8 0 0 1-11.32-11.32L196.69 136H40a8 8 0 0 1 0-16h156.69l-58.35-58.34a8 8 0 0 1 11.32-11.32l72 72a8 8 0 0 1 0 11.32Z"/></svg>
-                </a>
+                <button type="button" class="icon-btn menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="mobile-nav" aria-label="{% trans 'Abrir menu' %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                </button>
             </div>
         </div>
+        <nav id="mobile-nav" class="mobile-nav" hidden aria-label="{% trans 'Menu móvel' %}">
+            <a href="{% url 'core:home' %}"{% if not is_curriculo %} aria-current="page"{% endif %}>Hub</a>
+            {% include "core/_section_links.html" %}
+            <a href="{% static 'docs/curriculo.pdf' %}" download="davi-oliveira-profile.pdf" data-resume-pdf>{% trans "Baixar currículo PDF" %}</a>
+        </nav>
     </header>
-    {% endblock %}
-
-    <!-- Command Palette -->
-    <div class="palette-overlay" id="paletteOverlay">
-        <div class="palette" role="dialog" aria-modal="true" aria-label="{% trans 'Paleta de comandos' %}">
-            <div class="palette-input-wrapper">
-                <svg width="15" height="15" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M229.66 218.34l-50.07-50.06a88.11 88.11 0 1 0-11.31 11.31l50.06 50.07a8 8 0 0 0 11.32-11.32ZM40 112a72 72 0 1 1 72 72 72.08 72.08 0 0 1-72-72Z"/></svg>
-                <input type="text" id="paletteInput" aria-label="{% trans 'Buscar seções e ações...' %}" placeholder="{% trans 'Buscar seções e ações...' %}" autocomplete="off">
-                <kbd>ESC</kbd>
-            </div>
-            <ul class="palette-results" id="paletteResults"></ul>
-        </div>
-    </div>
-
-    <!-- Terminal (easter egg) -->
-    <div class="terminal-overlay" id="terminalOverlay">
-        <div class="terminal" role="dialog" aria-modal="true" aria-label="Terminal">
-            <div class="terminal-titlebar">
-                <span class="terminal-title">davi@portfolio: ~</span>
-                <button class="terminal-close" id="terminalClose" aria-label="{% trans 'Fechar terminal' %}">&times;</button>
-            </div>
-            <div class="terminal-body" id="terminalBody">
-                <div class="terminal-output" id="terminalOutput"></div>
-                <div class="terminal-input-line">
-                    <span class="terminal-prompt">davi@portfolio:~$</span>
-                    <input type="text" id="terminalInput" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal">
-                </div>
-            </div>
-        </div>
-    </div>
 
     <main class="container" id="main-content" tabindex="-1">
         {% block content %}{% endblock %}
     </main>
 
-    {% block footer %}
-    <footer class="site-footer">
+    <footer class="footer">
         <div class="container footer-inner">
-            <div class="footer-note">
-                <span class="by">{% trans "Desenvolvido por Davi Oliveira" %}</span>
-                <span class="rights">© {% now 'Y' %} Davi Oliveira. {% trans "Todos os direitos reservados." %}</span>
+            <div>
+                <a href="{% url 'core:home' %}" class="brand" aria-label="Davi Oliveira — Hub">
+                    {% include "core/_brand_icon.html" %}
+                    <span class="brand-name">davi<span class="brand-dot">.</span>oliveira</span>
+                </a>
+                <p>{% trans "Software, dados e ideias em movimento." %}</p>
             </div>
-            <div class="footer-links">
-                <a href="https://github.com/davioliveiraes" target="_blank" rel="noopener">GitHub</a>
+            <div class="footer-social">
                 <a href="https://www.linkedin.com/in/davioliveiraes/" target="_blank" rel="noopener">LinkedIn</a>
+                <a href="https://github.com/davioliveiraes" target="_blank" rel="noopener">GitHub</a>
                 <a href="https://instagram.com/davioliveiraes" target="_blank" rel="noopener">Instagram</a>
                 <a href="https://www.youtube.com/@davioliveiraES" target="_blank" rel="noopener">YouTube</a>
             </div>
         </div>
+        <div class="container footer-bottom">
+            <span>© {% now 'Y' %} Davi Oliveira. {% trans "Todos os direitos reservados." %}</span>
+            <span>{% trans "Desenvolvido por Davi Oliveira" %}<button type="button" class="terminal-trigger" aria-label="{% trans 'Abrir terminal' %}" aria-haspopup="dialog" aria-keyshortcuts="Control+`">&gt;_</button></span>
+        </div>
     </footer>
-    {% endblock %}
 
-    <script>
-        // Strings traduzidas para a Command Palette e o Terminal
-        window.PF = {
-            lang: '{{ LANGUAGE_CODE }}',
-            i18n: {
-                section: '{% trans "Seção" %}',
-                action: '{% trans "Ação" %}',
-                link: 'Link',
-                themeLight: '{% trans "Tema claro" %}',
-                themeDark: '{% trans "Tema escuro" %}',
-                switchLang: '{% if LANGUAGE_CODE == "en" %}Mudar para Português{% else %}Switch to English{% endif %}',
-                terminal: 'Terminal',
-                cv: '{% trans "Currículo" %}',
-                download: 'Download',
-            },
-        };
-    </script>
-    <script src="{% static 'js/main.js' %}?v=20261012-resume"></script>
+    <!-- Command palette (Ctrl/⌘+K) -->
+    <dialog id="palette" class="palette" aria-labelledby="palette-label">
+        <div class="dialog-head">
+            <h2 id="palette-label">{% trans "Aonde vamos?" %}</h2>
+            <button type="button" class="icon-btn dialog-close" aria-label="{% trans 'Fechar' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+        </div>
+        <input id="palette-input" type="search" role="combobox" aria-expanded="true" aria-controls="palette-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="{% trans 'Busque seções, projetos ou ações…' %}" aria-label="{% trans 'Buscar' %}">
+        <ul id="palette-results" class="palette-results" role="listbox" aria-label="{% trans 'Resultados' %}"></ul>
+        <p id="palette-empty" class="empty-search" role="status" hidden>{% trans "Nenhum resultado. Tente outro termo." %}</p>
+        <div class="dialog-bottom">{% trans "Use ↑ ↓ para navegar · Enter para abrir · Esc para fechar" %}</div>
+    </dialog>
+
+    <!-- Terminal (easter egg, Ctrl+`). Só visual: nada é executado de verdade. -->
+    <dialog id="terminal" class="terminal" aria-label="Terminal">
+        <div class="dialog-head">
+            <span>davi@portfolio: ~</span>
+            <button type="button" class="icon-btn dialog-close" aria-label="{% trans 'Fechar terminal' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+        </div>
+        <div class="terminal-body">
+            <pre id="terminal-output" class="terminal-output" aria-live="polite"></pre>
+            <form id="terminal-form" class="terminal-form">
+                <span class="terminal-prompt" aria-hidden="true">davi@portfolio:~$</span>
+                <input id="terminal-input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="{% trans 'Comando' %}">
+            </form>
+        </div>
+    </dialog>
+
+    {% block dialogs %}{% endblock %}
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    {% ui_strings %}
+    {{ palette_projects|json_script:"palette-projects" }}
+    <script src="{% static 'js/main.js' %}?v=20261127-carousel"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

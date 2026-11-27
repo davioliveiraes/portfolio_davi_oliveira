@@ -1,0 +1,10 @@
+{% load static i18n %}
+{# Fotografia aprovada, sem retoque: só o enquadramento muda por CSS #}
+<figure class="portrait">
+    <img src="{% static 'images/profile-editorial.webp' %}"
+         srcset="{% static 'images/profile-editorial-720.webp' %} 720w, {% static 'images/profile-editorial.webp' %} 1086w"
+         sizes="(max-width: 700px) calc(100vw - 40px), 36vw"
+         width="1086" height="1448" fetchpriority="high"
+         alt="{% trans 'Retrato de Davi Oliveira' %}">
+    <figcaption><span>Davi Oliveira</span><span>{% trans "Engenheiro de Software" %}</span></figcaption>
+</figure>

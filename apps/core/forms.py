@@ -15,12 +15,31 @@ class ContactForm(forms.ModelForm):
         model = Contact
         fields = ("name", "email", "message")
         widgets = {
-            "name": forms.TextInput(attrs={"placeholder": _("Seu nome")}),
-            "email": forms.EmailInput(attrs={"placeholder": _("seu@email.com")}),
+            "name": forms.TextInput(
+                attrs={
+                    "placeholder": _("Como posso chamar você?"),
+                    "autocomplete": "name",
+                }
+            ),
+            "email": forms.EmailInput(
+                attrs={"placeholder": _("voce@empresa.com"), "autocomplete": "email"}
+            ),
             "message": forms.Textarea(
-                attrs={"placeholder": _("Escreva sua mensagem..."), "rows": 6}
+                attrs={
+                    "placeholder": _("Me conte sobre seu projeto ou oportunidade…"),
+                    "rows": 5,
+                }
             ),
         }
+
+    def full_clean(self):
+        super().full_clean()
+        # Campo com erro fica marcado e ligado à mensagem para leitores de tela
+        for name in self.errors:
+            if name in self.fields:
+                self.fields[name].widget.attrs.update(
+                    {"aria-invalid": "true", "aria-describedby": f"{name}-error"}
+                )
 
     def is_spam(self):
         return bool(self.cleaned_data.get("website"))

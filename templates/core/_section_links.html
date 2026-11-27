@@ -1,0 +1,8 @@
+{% load i18n %}{% url 'core:curriculo' as curriculo_url %}
+{# Âncoras das seções do currículo: internas em /curriculo, absolutas no hub #}
+<a href="{% if is_curriculo %}#inicio{% else %}{{ curriculo_url }}#inicio{% endif %}" data-section="inicio"{% if is_curriculo %} class="active" aria-current="location"{% endif %}>{% trans "Sobre" %}</a>
+<a href="{% if is_curriculo %}#projetos{% else %}{{ curriculo_url }}#projetos{% endif %}" data-section="projetos">{% trans "Projetos" %}</a>
+<a href="{% if is_curriculo %}#habilidades{% else %}{{ curriculo_url }}#habilidades{% endif %}" data-section="habilidades">{% trans "Habilidades" %}</a>
+<a href="{% if is_curriculo %}#experiencia{% else %}{{ curriculo_url }}#experiencia{% endif %}" data-section="experiencia">{% trans "Experiência" %}</a>
+<a href="{% if is_curriculo %}#formacao{% else %}{{ curriculo_url }}#formacao{% endif %}" data-section="formacao">{% trans "Formação" %}</a>
+<a href="{% if is_curriculo %}#contatos{% else %}{{ curriculo_url }}#contatos{% endif %}" data-section="contatos">{% trans "Contato" %}</a>

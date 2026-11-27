@@ -1,595 +1,726 @@
-// A altura pode mudar quando o menu quebra linha, o idioma muda ou há zoom.
-// O hero preenche somente o espaço restante da primeira tela.
-const siteHeader = document.querySelector('.site-header');
-if (siteHeader) {
-    const syncHeaderHeight = () => {
-        document.documentElement.style.setProperty(
-            '--pf-header-height', `${siteHeader.getBoundingClientRect().height}px`
-        );
+// ============================================================
+// Portfólio Davi Oliveira — interações do design "Editorial".
+// Melhoria progressiva: conteúdo, links e formulário funcionam sem JS.
+// Textos vêm do i18n do Django (#pf-i18n) e os projetos da busca, do banco
+// (#palette-projects), ambos via json_script. Nada aqui usa innerHTML.
+// ============================================================
+(() => {
+    'use strict';
+
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+    const readJSON = (id) => {
+        const element = document.getElementById(id);
+        if (!element) return null;
+        try {
+            return JSON.parse(element.textContent);
+        } catch (error) {
+            return null;
+        }
     };
-    syncHeaderHeight();
-    if ('ResizeObserver' in window) {
-        new ResizeObserver(syncHeaderHeight).observe(siteHeader);
-    } else {
-        window.addEventListener('resize', syncHeaderHeight);
+
+    const STRINGS = readJSON('pf-i18n') || {};
+    const t = (key, fallback = '') => STRINGS[key] || fallback;
+    const paletteProjects = readJSON('palette-projects') || [];
+
+    const root = document.documentElement;
+    const body = document.body;
+    const hubUrl = body.dataset.hubUrl || '/';
+    const resumeUrl = body.dataset.resumeUrl || '/curriculo/';
+    const onHub = body.classList.contains('hub');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const scrollBehavior = () => (reducedMotion.matches ? 'auto' : 'smooth');
+
+    // ---------- Toast ----------
+    const toastBox = $('#toast');
+    let toastTimer;
+    function toast(message) {
+        if (!toastBox) return;
+        toastBox.textContent = message;
+        toastBox.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastBox.classList.remove('visible'), 3500);
     }
-}
 
-// ============================================
-// THEME TOGGLE (dark / light)
-// ============================================
-const themeToggle = document.getElementById('themeToggle');
-const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-const scrollBehavior = () => motionPreference.matches ? 'instant' : 'smooth';
+    // ---------- Tema (chave "theme", a mesma da versão anterior) ----------
+    const themeToggle = $('#themeToggle');
+    const currentTheme = () => (root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
 
-themeToggle.addEventListener('click', () => {
-    const current = document.documentElement.getAttribute('data-theme');
-    const next = current === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    try { localStorage.setItem('theme', next); } catch (e) {}
-});
-
-// Mantém o comportamento original: segue o sistema até uma escolha manual.
-window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (event) => {
-    let saved = null;
-    try { saved = localStorage.getItem('theme'); } catch (e) {}
-    if (saved !== 'dark' && saved !== 'light') {
-        document.documentElement.setAttribute('data-theme', event.matches ? 'light' : 'dark');
+    function syncThemeLabel() {
+        if (!themeToggle) return;
+        themeToggle.setAttribute(
+            'aria-label',
+            currentTheme() === 'dark' ? t('themeToLight', 'Ativar tema claro') : t('themeToDark', 'Ativar tema escuro')
+        );
     }
-});
 
-// Os diálogos mantêm o foco de teclado e o devolvem ao botão de origem.
-let dialogTrigger = null;
-function openDialog(overlay) {
-    document.querySelectorAll('.palette-overlay.open, .terminal-overlay.open').forEach(closeDialog);
-    dialogTrigger = document.activeElement;
-    overlay.classList.add('open');
-    document.body.classList.add('modal-open');
-}
-function closeDialog(overlay) {
-    if (!overlay.classList.contains('open')) return;
-    overlay.classList.remove('open');
-    document.body.classList.remove('modal-open');
-    if (dialogTrigger && dialogTrigger.isConnected) dialogTrigger.focus();
-}
-document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Tab') return;
-    const overlay = document.querySelector('.terminal-overlay.open, .palette-overlay.open');
-    if (!overlay) return;
-    const focusable = Array.from(overlay.querySelectorAll('input, button, a[href]')).filter(el => !el.disabled && el.getClientRects().length);
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault(); last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault(); first.focus();
+    function toggleTheme() {
+        const next = currentTheme() === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem('theme', next); } catch (error) { /* modo privado */ }
+        syncThemeLabel();
     }
-});
 
-// ============================================
-// SCROLL-SPY (link ativo na nav conforme a seção visível)
-// ============================================
-const navLinks = document.querySelectorAll('#siteNav a[data-section]');
-const sections = [];
-navLinks.forEach((link) => {
-    const el = document.getElementById(link.dataset.section);
-    if (el) sections.push(el);
-});
+    if (themeToggle) themeToggle.addEventListener('click', toggleTheme);
 
-if ('IntersectionObserver' in window && sections.length) {
-    const spy = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-                navLinks.forEach((link) => {
-                    link.classList.toggle('active', link.dataset.section === entry.target.id);
-                    if (link.dataset.section === entry.target.id) link.setAttribute('aria-current', 'location');
+    // Segue o sistema até o visitante escolher um tema
+    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (event) => {
+        let saved = null;
+        try { saved = localStorage.getItem('theme'); } catch (error) { /* sem storage */ }
+        if (saved !== 'dark' && saved !== 'light') {
+            root.setAttribute('data-theme', event.matches ? 'light' : 'dark');
+            syncThemeLabel();
+        }
+    });
+    syncThemeLabel();
+
+    // ---------- Idioma: o POST do Django leva junto a âncora atual ----------
+    const langForm = $('#langForm');
+    const langNext = langForm ? $('input[name="next"]', langForm) : null;
+    if (langNext) langNext.dataset.base = langNext.value;
+
+    function rememberHash() {
+        if (langNext) langNext.value = langNext.dataset.base + window.location.hash;
+    }
+
+    function switchLanguage() {
+        if (!langForm) return;
+        rememberHash();
+        if (typeof langForm.requestSubmit === 'function') langForm.requestSubmit();
+        else langForm.submit();
+    }
+
+    if (langForm) langForm.addEventListener('submit', rememberHash);
+
+    // ---------- Menu móvel ----------
+    const menuToggle = $('#menuToggle');
+    const mobileNav = $('#mobile-nav');
+
+    function setMenu(open) {
+        if (!menuToggle || !mobileNav) return;
+        menuToggle.setAttribute('aria-expanded', String(open));
+        menuToggle.setAttribute('aria-label', open ? t('menuClose', 'Fechar menu') : t('menuOpen', 'Abrir menu'));
+        mobileNav.hidden = !open;
+    }
+
+    if (menuToggle && mobileNav) {
+        menuToggle.addEventListener('click', () => setMenu(menuToggle.getAttribute('aria-expanded') !== 'true'));
+        mobileNav.addEventListener('click', (event) => {
+            if (event.target.closest('a')) setMenu(false);
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true' && !$('dialog[open]')) {
+                setMenu(false);
+                menuToggle.focus();
+            }
+        });
+        window.matchMedia('(min-width: 981px)').addEventListener('change', (event) => {
+            if (event.matches) setMenu(false);
+        });
+    }
+
+    // ---------- Seção atual na navegação (scroll-spy) ----------
+    const spyLinks = $$('#siteNav a[data-section], #mobile-nav a[data-section]');
+    if (!onHub && 'IntersectionObserver' in window && spyLinks.length) {
+        const ids = [...new Set(spyLinks.map((link) => link.dataset.section))];
+        const spy = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                spyLinks.forEach((link) => {
+                    const active = link.dataset.section === entry.target.id;
+                    link.classList.toggle('active', active);
+                    if (active) link.setAttribute('aria-current', 'location');
                     else link.removeAttribute('aria-current');
                 });
-            }
-        });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    sections.forEach((el) => spy.observe(el));
-}
-
-// ============================================
-// ANIMAÇÃO DE ENTRADA NO SCROLL
-// O conteúdo nasce visível; a classe .reveal-in só dispara o enfeite
-// de entrada (nunca deixar elemento com opacity: 0 no estado inicial).
-// ============================================
-if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const revealObserver = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('reveal-in');
-                revealObserver.unobserve(entry.target);
-            }
-        });
-    }, { threshold: 0.08 });
-
-    document.querySelectorAll('.reveal').forEach((el) => revealObserver.observe(el));
-}
-
-// ============================================
-// CARROSSEL (experiência, habilidades, projetos e certificações)
-// Pagina os itens na horizontal para a seção não crescer conforme o conteúdo aumenta
-// ============================================
-function initCarousel(root) {
-    const viewport = root.querySelector('.carousel-viewport');
-    const track = root.querySelector('.carousel-track');
-    if (!viewport || !track) return null;
-
-    const controls = root.querySelector('.carousel-controls');
-    const dotsBox = root.querySelector('.carousel-dots');
-    const countLabel = root.querySelector('.carousel-count');
-    const prevBtn = root.querySelector('.carousel-arrow[data-dir="prev"]');
-    const nextBtn = root.querySelector('.carousel-arrow[data-dir="next"]');
-    const items = Array.from(track.children);
-
-    const visibleItems = () => items.filter((item) => !item.classList.contains('filtered-out'));
-    const gapSize = () => parseFloat(getComputedStyle(track).columnGap) || 0;
-    const rows = () => Math.max(1, parseInt(getComputedStyle(root).getPropertyValue('--rows'), 10) || 1);
-    const maxDots = () => Math.max(1, parseInt(getComputedStyle(root).getPropertyValue('--max-dots'), 10) || 99);
-    const pageWord = ((window.PF || {}).lang || 'pt-br').startsWith('en') ? 'Page ' : 'Página ';
-    const maxScroll = () => Math.max(0, viewport.scrollWidth - viewport.clientWidth);
-
-    // Colunas visíveis: derivadas da largura real do item, que o CSS controla por breakpoint
-    function perView() {
-        const first = visibleItems()[0];
-        if (!first) return 1;
-        const width = first.getBoundingClientRect().width;
-        if (!width) return 1;
-        return Math.max(1, Math.round((viewport.clientWidth + gapSize()) / (width + gapSize())));
+            });
+        }, { rootMargin: '-20% 0px -65% 0px' });
+        ids.map((id) => document.getElementById(id)).filter(Boolean).forEach((section) => spy.observe(section));
     }
 
-    const pageCount = () => Math.max(1, Math.ceil(visibleItems().length / (perView() * rows())));
-
-    // Uma página avança colunas inteiras, então a rolagem sempre para na borda de um item
-    function step() {
-        const first = visibleItems()[0];
-        if (!first) return viewport.clientWidth;
-        return (first.getBoundingClientRect().width + gapSize()) * perView();
-    }
-
-    function currentPage() {
-        const pages = pageCount();
-        if (pages < 2) return 0;
-        if (viewport.scrollLeft >= maxScroll() - 2) return pages - 1;
-        return Math.min(pages - 1, Math.round(viewport.scrollLeft / step()));
-    }
-
-    function goTo(page) {
-        const clamped = Math.min(Math.max(page, 0), pageCount() - 1);
-        viewport.scrollTo({ left: Math.min(clamped * step(), maxScroll()), behavior: scrollBehavior() });
-    }
-
-    function render() {
-        const pages = pageCount();
-        const page = currentPage();
-
-        if (controls) controls.hidden = pages < 2;
-        if (countLabel) countLabel.textContent = pages > 1 ? page + 1 + ' / ' + pages : '';
-        if (prevBtn) prevBtn.disabled = page === 0;
-        if (nextBtn) nextBtn.disabled = page >= pages - 1;
-
-        if (!dotsBox) return;
-
-        // Com muitas páginas a tira inteira não caberia na linha, então só uma
-        // janela é desenhada: ela desliza para manter o ponto ativo no meio,
-        // e o "x / y" ao lado continua dizendo a posição real.
-        const shown = Math.min(pages, maxDots());
-        const start = Math.min(Math.max(page - Math.floor(shown / 2), 0), pages - shown);
-
-        if (dotsBox.childElementCount !== shown) {
-            dotsBox.textContent = '';
-            for (let i = 0; i < shown; i++) {
-                const dot = document.createElement('button');
-                dot.type = 'button';
-                dot.className = 'carousel-dot';
-                // O alvo muda conforme a janela desliza, então é lido no clique
-                dot.addEventListener('click', () => goTo(Number(dot.dataset.page)));
-                dotsBox.appendChild(dot);
-            }
+    function goToSection(id) {
+        const target = document.getElementById(id);
+        if (target) {
+            target.scrollIntoView({ behavior: scrollBehavior() });
+            history.replaceState(null, '', '#' + id);
+        } else {
+            window.location.href = resumeUrl + '#' + id;
         }
-        Array.from(dotsBox.children).forEach((dot, i) => {
-            const target = start + i;
-            dot.dataset.page = target;
-            dot.setAttribute('aria-label', pageWord + (target + 1));
-            dot.classList.toggle('active', target === page);
-            dot.setAttribute('aria-current', target === page ? 'true' : 'false');
-        });
     }
 
-    let ticking = false;
-    function scheduleRender() {
-        if (ticking) return;
-        ticking = true;
-        requestAnimationFrame(() => {
-            ticking = false;
-            render();
-        });
-    }
+    // ---------- Diálogos ----------
+    // Um diálogo por vez. Quem abre um diálogo a partir de outro (paleta →
+    // projeto/terminal) herda o retorno de foco do primeiro, que é um controle
+    // visível da página, e não um item da paleta que já não existe.
+    const returnTargets = new WeakMap();
+    let handingOff = false;
+    const isVisible = (element) => Boolean(element && element.isConnected && element.getClientRects().length);
 
-    viewport.addEventListener('scroll', scheduleRender, { passive: true });
-    window.addEventListener('resize', scheduleRender);
-    window.addEventListener('load', render);
-
-    if (prevBtn) prevBtn.addEventListener('click', () => goTo(currentPage() - 1));
-    if (nextBtn) nextBtn.addEventListener('click', () => goTo(currentPage() + 1));
-
-    viewport.addEventListener('keydown', (event) => {
-        if (event.key === 'ArrowRight') {
-            event.preventDefault();
-            goTo(currentPage() + 1);
-        } else if (event.key === 'ArrowLeft') {
-            event.preventDefault();
-            goTo(currentPage() - 1);
+    function openDialog(dialog, opener) {
+        if (!dialog || dialog.open) return;
+        let returnTo = opener || document.activeElement;
+        const current = $('dialog[open]');
+        if (current) {
+            returnTo = returnTargets.get(current) || returnTo;
+            handingOff = true;
+            current.close();
+            handingOff = false;
         }
+        returnTargets.set(dialog, returnTo);
+        setMenu(false);
+        dialog.showModal();
+    }
+
+    function closeDialog(dialog) {
+        if (dialog && dialog.open) dialog.close();
+    }
+
+    $$('dialog').forEach((dialog) => {
+        dialog.addEventListener('close', () => {
+            if (handingOff) return;
+            const target = returnTargets.get(dialog);
+            const fallback = $('#paletteTrigger');
+            const focusTarget = target && target !== body && isVisible(target) ? target : fallback;
+            if (isVisible(focusTarget)) focusTarget.focus({ preventScroll: true });
+        });
+        // Clique no fundo (fora da caixa) fecha
+        dialog.addEventListener('click', (event) => {
+            if (event.target !== dialog) return;
+            const box = dialog.getBoundingClientRect();
+            const outside = event.clientX < box.left || event.clientX > box.right
+                || event.clientY < box.top || event.clientY > box.bottom;
+            if (outside) dialog.close();
+        });
+        $$('.dialog-close', dialog).forEach((button) => button.addEventListener('click', () => dialog.close()));
     });
 
-    render();
+    // ---------- Carrosséis de arrastar (projetos, experiência e cursos) ----------
+    // O trilho é uma rolagem horizontal de verdade com scroll-snap: toque e
+    // trackpad funcionam nativamente. Aqui entram o arrasto com mouse, as setas,
+    // o teclado (← →), a barra de progresso e o contador.
+    const carousels = new WeakMap();
+    const pad = (number) => String(number).padStart(2, '0');
 
-    return {
-        render: render,
-        // Usado pelo filtro: volta ao começo da lista e recalcula as páginas
-        reset: function () {
-            viewport.scrollTo({ left: 0, behavior: 'instant' });
-            render();
-        },
-    };
-}
+    function initCarousel(root) {
+        const track = $('.carousel-track', root);
+        if (!track) return;
+        const controls = $('.carousel-controls', root);
+        const prevButton = $('[data-carousel-prev]', root);
+        const nextButton = $('[data-carousel-next]', root);
+        const progress = $('.carousel-progress span', root);
+        const counter = $('.carousel-count', root);
 
-const carousels = new Map();
-document.querySelectorAll('.carousel').forEach((root) => {
-    const api = initCarousel(root);
-    if (api) carousels.set(root.id, api);
-});
+        const slides = () => Array.from(track.children).filter((slide) => !slide.hidden);
+        const maxScroll = () => Math.max(0, track.scrollWidth - track.clientWidth);
+        const gapSize = () => parseFloat(getComputedStyle(track).columnGap) || 0;
 
-// ============================================
-// FILTRO DE PROJETOS POR CATEGORIA
-// ============================================
-const projectFilters = document.getElementById('projectFilters');
+        // Posição de rolagem em que cada slide encosta no início do trilho
+        function positions() {
+            const items = slides();
+            if (!items.length) return [];
+            const start = items[0].offsetLeft;
+            const max = maxScroll();
+            return items.map((slide) => Math.min(slide.offsetLeft - start, max));
+        }
 
-if (projectFilters) {
-    const filterButtons = projectFilters.querySelectorAll('.filter-pill');
-    const projectCards = document.querySelectorAll('.project-card');
-    const emptyMessage = document.getElementById('projectsEmpty');
-
-    filterButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-            filterButtons.forEach((b) => {
-                b.classList.remove('active');
-                b.setAttribute('aria-pressed', 'false');
+        function nearestIndex(x = track.scrollLeft) {
+            const list = positions();
+            let best = 0;
+            list.forEach((position, index) => {
+                if (Math.abs(position - x) < Math.abs(list[best] - x)) best = index;
             });
-            btn.classList.add('active');
-            btn.setAttribute('aria-pressed', 'true');
+            return best;
+        }
 
-            const filter = btn.dataset.filter;
+        function perView() {
+            const items = slides();
+            if (items.length < 2) return 1;
+            const step = items[1].offsetLeft - items[0].offsetLeft;
+            const padding = parseFloat(getComputedStyle(track).paddingLeft) * 2 || 0;
+            return Math.max(1, Math.round((track.clientWidth - padding + gapSize()) / step));
+        }
+
+        function update() {
+            const max = maxScroll();
+            const scrollable = max > 2;
+            root.classList.toggle('is-scrollable', scrollable);
+            if (controls) controls.hidden = !scrollable;
+            if (!scrollable) return;
+
+            const x = track.scrollLeft;
+            const atEnd = x >= max - 2;
+            if (prevButton) prevButton.disabled = x <= 2;
+            if (nextButton) nextButton.disabled = atEnd;
+            if (progress) {
+                progress.style.width = (track.clientWidth / track.scrollWidth) * 100 + '%';
+                progress.style.transform = 'translateX(' + (x / track.clientWidth) * 100 + '%)';
+            }
+            if (counter) {
+                const total = slides().length;
+                const visible = Math.min(perView(), total);
+                const first = atEnd ? total - visible : nearestIndex(x);
+                const last = Math.min(total, first + visible);
+                counter.textContent = (visible > 1 ? pad(first + 1) + '–' + pad(last) : pad(first + 1)) + ' / ' + pad(total);
+            }
+        }
+
+        function scrollToIndex(index, behavior = scrollBehavior()) {
+            const list = positions();
+            if (!list.length) return;
+            const target = list[Math.max(0, Math.min(list.length - 1, index))];
+            track.scrollTo({ left: target, behavior });
+        }
+
+        // As setas avançam uma "página": todos os slides inteiros à vista
+        const go = (direction) => scrollToIndex(nearestIndex() + direction * perView());
+        if (prevButton) prevButton.addEventListener('click', () => go(-1));
+        if (nextButton) nextButton.addEventListener('click', () => go(1));
+
+        track.addEventListener('keydown', (event) => {
+            if (event.target !== track) return;
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                go(1);
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                go(-1);
+            }
+        });
+
+        // Arrasto com mouse. Um clique sem arrasto continua abrindo o projeto
+        // ou o link; depois de arrastar, o clique de soltar é descartado.
+        let drag = null;
+        let suppressClick = false;
+
+        track.addEventListener('pointerdown', (event) => {
+            if (event.pointerType !== 'mouse' || event.button !== 0 || maxScroll() <= 2) return;
+            drag = { id: event.pointerId, startX: event.clientX, startLeft: track.scrollLeft, moved: false };
+        });
+
+        track.addEventListener('pointermove', (event) => {
+            if (!drag || event.pointerId !== drag.id) return;
+            const dx = event.clientX - drag.startX;
+            if (!drag.moved) {
+                if (Math.abs(dx) < 6) return;
+                drag.moved = true;
+                track.setPointerCapture(event.pointerId);
+                track.classList.add('is-dragging');
+            }
+            track.scrollLeft = drag.startLeft - dx;
+        });
+
+        function endDrag(event) {
+            if (!drag || event.pointerId !== drag.id) return;
+            const { moved, startX, startLeft } = drag;
+            drag = null;
+            if (!moved) return;
+            track.classList.remove('is-dragging');
+            suppressClick = true;
+            setTimeout(() => { suppressClick = false; }, 0);
+
+            // Solta no slide mais próximo; um arrasto decidido vai para o vizinho
+            const dx = event.clientX - startX;
+            const list = positions();
+            let index = nearestIndex();
+            if (Math.abs(dx) > 40) {
+                if (dx < 0) {
+                    const ahead = list.findIndex((position) => position > startLeft + 2);
+                    index = ahead === -1 ? list.length - 1 : Math.max(index, ahead);
+                } else {
+                    let behind = 0;
+                    list.forEach((position, i) => { if (position < startLeft - 2) behind = i; });
+                    index = Math.min(index, behind);
+                }
+            }
+            scrollToIndex(index);
+        }
+
+        track.addEventListener('pointerup', endDrag);
+        track.addEventListener('pointercancel', endDrag);
+        track.addEventListener('click', (event) => {
+            if (!suppressClick) return;
+            event.preventDefault();
+            event.stopPropagation();
+            suppressClick = false;
+        }, true);
+        track.addEventListener('dragstart', (event) => event.preventDefault());
+
+        let ticking = false;
+        track.addEventListener('scroll', () => {
+            if (ticking) return;
+            ticking = true;
+            requestAnimationFrame(() => {
+                ticking = false;
+                update();
+            });
+        }, { passive: true });
+        if ('ResizeObserver' in window) new ResizeObserver(update).observe(track);
+        else window.addEventListener('resize', update);
+        window.addEventListener('load', update);
+        update();
+
+        carousels.set(root, {
+            update,
+            reset() {
+                track.scrollTo({ left: 0, behavior: 'auto' });
+                update();
+            },
+        });
+    }
+
+    $$('[data-carousel]').forEach(initCarousel);
+
+    // ---------- Projetos: filtros, contagem e detalhes ----------
+    const filterButtons = $$('#projectFilters [data-filter]');
+    const projectCards = $$('.project');
+    const projectCount = $('#projectCount');
+    const projectsEmpty = $('#projectsEmpty');
+
+    filterButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+            const filter = button.dataset.filter;
             let visible = 0;
+            filterButtons.forEach((other) => {
+                const active = other === button;
+                other.classList.toggle('active', active);
+                other.setAttribute('aria-pressed', String(active));
+            });
             projectCards.forEach((card) => {
                 const show = filter === 'all' || card.dataset.category === filter;
-                card.classList.toggle('filtered-out', !show);
-                if (show) visible++;
+                card.hidden = !show;
+                if (show) visible += 1;
             });
-            if (emptyMessage) emptyMessage.hidden = visible > 0;
-
-            const carousel = carousels.get('projectsCarousel');
-            if (carousel) carousel.reset();
+            if (projectCount) {
+                projectCount.textContent = visible + ' ' + (visible === 1 ? t('projectOne', 'projeto') : t('projectMany', 'projetos'));
+            }
+            if (projectsEmpty) projectsEmpty.hidden = visible > 0;
+            // O carrossel volta ao início e recalcula setas, progresso e contador
+            const projectsCarousel = projectCards[0] && projectCards[0].closest('[data-carousel]');
+            const api = projectsCarousel && carousels.get(projectsCarousel);
+            if (api) api.reset();
         });
     });
-}
 
-// ============================================
-// COMMAND PALETTE
-// ============================================
-const PF = window.PF || { lang: 'pt-br', i18n: {} };
-const isEN = (PF.lang || 'pt-br').startsWith('en');
+    const projectDialog = $('#project-dialog');
+    const projectContent = $('#project-dialog-content');
 
-function scrollToSection(id) {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: scrollBehavior() });
-}
+    function openProject(id, opener) {
+        const template = document.getElementById('tpl-' + id);
+        if (!projectDialog || !projectContent || !template) {
+            // Fora do currículo (ex.: busca no hub): vai até o card do projeto
+            window.location.href = resumeUrl + '#' + id;
+            return;
+        }
+        projectContent.replaceChildren(template.content.cloneNode(true));
+        $$('img', projectContent).forEach((image) => { image.loading = 'eager'; });
+        openDialog(projectDialog, opener);
+        projectDialog.scrollTop = 0;
+    }
 
-const palette = {
-    overlay: document.getElementById('paletteOverlay'),
-    input: document.getElementById('paletteInput'),
-    results: document.getElementById('paletteResults'),
-    selectedIndex: -1,
+    $$('[data-project]').forEach((button) => {
+        button.addEventListener('click', () => openProject(button.dataset.project, button));
+    });
 
-    // Seções vêm da própria nav (já traduzidas pelo template)
-    commands: Array.from(navLinks).map((link) => ({
-        label: link.textContent.trim(),
-        hint: PF.i18n.section || 'Seção',
-        action: () => scrollToSection(link.dataset.section),
-    })),
+    // ---------- Terminal (visual: nunca executa nada de verdade) ----------
+    const terminal = $('#terminal');
+    const terminalOutput = $('#terminal-output');
+    const terminalInput = $('#terminal-input');
+    const terminalForm = $('#terminal-form');
+    const terminalHistory = [];
+    let historyIndex = 0;
+    let terminalBooted = false;
 
-    open() {
-        openDialog(this.overlay);
-        this.input.value = '';
-        this.selectedIndex = -1;
-        this.render(this.commands);
-        setTimeout(() => this.input.focus(), 50);
-    },
+    function print(text) {
+        terminalOutput.textContent += (terminalOutput.textContent ? '\n' : '') + text;
+        const scroller = terminalOutput.parentElement;
+        scroller.scrollTop = scroller.scrollHeight;
+    }
 
-    close() {
-        closeDialog(this.overlay);
-    },
+    function openTerminal(opener) {
+        if (!terminal) return;
+        if (!terminalBooted) {
+            terminalBooted = true;
+            print(t('termWelcome', 'Bem-vindo ao meu terminal. Digite help para começar.'));
+        }
+        openDialog(terminal, opener);
+        terminalInput.focus();
+    }
 
-    toggle() {
-        this.overlay.classList.contains('open') ? this.close() : this.open();
-    },
+    const TERMINAL_ROUTES = {
+        projetos: 'projetos',
+        projects: 'projetos',
+        skills: 'habilidades',
+        habilidades: 'habilidades',
+        experiencia: 'experiencia',
+        experiencias: 'experiencia',
+        experience: 'experiencia',
+        formacao: 'formacao',
+        education: 'formacao',
+        contato: 'contatos',
+        contact: 'contatos',
+    };
 
-    filter(query) {
-        if (!query) return this.commands;
-        const q = query.toLowerCase();
-        return this.commands.filter((cmd) => cmd.label.toLowerCase().includes(q));
-    },
+    function helpText() {
+        const rows = [
+            ['whoami', t('termDescWhoami')],
+            [t('termCmdProjects', 'projetos'), t('termDescProjects')],
+            ['skills', t('termDescSkills')],
+            [t('termCmdExperience', 'experiencia'), t('termDescExperience')],
+            [t('termCmdEducation', 'formacao'), t('termDescEducation')],
+            [t('termCmdContact', 'contato'), t('termDescContact')],
+            ['social', t('termDescSocial')],
+            ['github', t('termDescGithub')],
+            ['linkedin', t('termDescLinkedin')],
+            ['theme', t('termDescTheme')],
+            ['clear', t('termDescClear')],
+            ['exit', t('termDescExit')],
+        ];
+        return t('termHelp', 'Comandos disponíveis:') + '\n' + rows.map(([name, description]) => '  ' + name.padEnd(13) + description).join('\n');
+    }
 
-    render(items) {
-        this.results.innerHTML = '';
-        items.forEach((cmd, i) => {
-            const li = document.createElement('li');
-            li.className = 'palette-item' + (i === this.selectedIndex ? ' selected' : '');
-            const label = document.createElement('span');
-            label.textContent = cmd.dynamicLabel ? cmd.dynamicLabel() : cmd.label;
-            const hint = document.createElement('small');
-            hint.textContent = cmd.hint;
-            li.append(label, hint);
-            li.addEventListener('click', () => this.run(cmd));
-            li.addEventListener('mouseenter', () => {
-                this.selectedIndex = i;
-                this.updateSelection();
-            });
-            this.results.appendChild(li);
-        });
-    },
+    const openExternal = (url) => window.open(url, '_blank', 'noopener');
 
-    updateSelection() {
-        const items = this.results.querySelectorAll('.palette-item');
-        items.forEach((item, i) => {
-            item.classList.toggle('selected', i === this.selectedIndex);
-        });
-        const selected = items[this.selectedIndex];
-        if (selected) selected.scrollIntoView({ block: 'nearest' });
-    },
+    function runTerminal(raw) {
+        const command = raw.trim().toLowerCase();
+        print('davi@portfolio:~$ ' + raw);
+        if (!command) return;
+        terminalHistory.push(raw);
+        historyIndex = terminalHistory.length;
 
-    run(cmd) {
-        this.close();
-        cmd.action();
-    },
+        if (TERMINAL_ROUTES[command]) {
+            print(t('termGoing', 'Indo para') + ' #' + TERMINAL_ROUTES[command] + '...');
+            closeDialog(terminal);
+            goToSection(TERMINAL_ROUTES[command]);
+            return;
+        }
 
-    handleKeydown(e) {
-        const filtered = this.filter(this.input.value);
-        const count = filtered.length;
-
-        if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            this.selectedIndex = count ? (this.selectedIndex + 1) % count : -1;
-            this.updateSelection();
-        } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            this.selectedIndex = count ? (this.selectedIndex - 1 + count) % count : -1;
-            this.updateSelection();
-        } else if (e.key === 'Enter') {
-            e.preventDefault();
-            const cmd = filtered[this.selectedIndex] || filtered[0];
-            if (cmd) this.run(cmd);
-        } else if (e.key === 'Escape') {
-            this.close();
+        switch (command) {
+            case 'help':
+                print(helpText());
+                break;
+            case 'whoami':
+                print(t('termWhoami'));
+                break;
+            case 'social':
+                print('github.com/davioliveiraes\nlinkedin.com/in/davioliveiraes\ninstagram.com/davioliveiraes\nyoutube.com/@davioliveiraES');
+                break;
+            case 'github':
+                openExternal('https://github.com/davioliveiraes');
+                print('GitHub ↗');
+                break;
+            case 'linkedin':
+                openExternal('https://www.linkedin.com/in/davioliveiraes/');
+                print('LinkedIn ↗');
+                break;
+            case 'theme':
+                toggleTheme();
+                print(t('termTheme', 'Tema alternado.'));
+                break;
+            case 'ls':
+                print('inicio/  projetos/  habilidades/  experiencia/  formacao/  contatos/');
+                break;
+            case 'pwd':
+                print('/home/davi/portfolio');
+                break;
+            case 'date':
+                print(new Date().toLocaleString(root.lang && root.lang.startsWith('en') ? 'en-US' : 'pt-BR'));
+                break;
+            case 'sudo':
+                print(t('termSudo'));
+                break;
+            case 'clear':
+                terminalOutput.textContent = '';
+                break;
+            case 'exit':
+                closeDialog(terminal);
+                break;
+            default:
+                print(t('termNotFound', 'comando não encontrado: {cmd}. Digite help.').replace('{cmd}', raw.trim()));
         }
     }
-};
 
-// Ações além das seções
-palette.commands.push(
-    {
-        label: PF.i18n.themeDark || 'Tema escuro',
-        dynamicLabel: () => (document.documentElement.getAttribute('data-theme') === 'dark'
-            ? (PF.i18n.themeLight || 'Tema claro')
-            : (PF.i18n.themeDark || 'Tema escuro')),
-        hint: PF.i18n.action || 'Ação',
-        action: () => themeToggle.click(),
-    },
-    {
-        label: PF.i18n.switchLang || 'Switch to English',
-        hint: PF.i18n.action || 'Ação',
-        action: () => document.getElementById('langForm').submit(),
-    },
-    {
-        label: PF.i18n.cv || 'Currículo',
-        hint: PF.i18n.download || 'Download',
-        action: () => document.getElementById('cvButton').click(),
-    },
-    {
-        label: 'GitHub',
-        hint: PF.i18n.link || 'Link',
-        action: () => window.open('https://github.com/davioliveiraes', '_blank', 'noopener'),
-    },
-    {
-        label: 'LinkedIn',
-        hint: PF.i18n.link || 'Link',
-        action: () => window.open('https://www.linkedin.com/in/davioliveiraes/', '_blank', 'noopener'),
+    if (terminal && terminalForm && terminalInput) {
+        terminalForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const raw = terminalInput.value;
+            terminalInput.value = '';
+            runTerminal(raw);
+        });
+        terminalInput.addEventListener('keydown', (event) => {
+            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+            event.preventDefault();
+            historyIndex += event.key === 'ArrowUp' ? -1 : 1;
+            historyIndex = Math.max(0, Math.min(terminalHistory.length, historyIndex));
+            terminalInput.value = terminalHistory[historyIndex] || '';
+        });
+        $('.terminal-body', terminal).addEventListener('click', () => terminalInput.focus());
+        $$('.terminal-trigger').forEach((button) => button.addEventListener('click', () => openTerminal(button)));
     }
-);
 
-// Ctrl+K / Cmd+K para abrir
-document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-        e.preventDefault();
-        palette.toggle();
+    // ---------- Command palette ----------
+    const palette = $('#palette');
+    const paletteInput = $('#palette-input');
+    const paletteResults = $('#palette-results');
+    const paletteEmpty = $('#palette-empty');
+    const normalize = (text) => String(text).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+    function downloadResume() {
+        const source = $('[data-resume-pdf]');
+        if (!source) return;
+        const link = document.createElement('a');
+        link.href = source.href;
+        link.download = source.getAttribute('download') || '';
+        body.appendChild(link);
+        link.click();
+        link.remove();
     }
-    if (e.key === 'Escape' && palette.overlay.classList.contains('open')) {
-        palette.close();
-    }
-});
 
-// Filtrar ao digitar
-palette.input.addEventListener('input', () => {
-    palette.selectedIndex = 0;
-    palette.render(palette.filter(palette.input.value));
-});
+    const sectionCommands = [];
+    const seenSections = new Set();
+    $$('#mobile-nav a[data-section]').forEach((link) => {
+        if (seenSections.has(link.dataset.section)) return;
+        seenSections.add(link.dataset.section);
+        sectionCommands.push({
+            label: link.textContent.trim(),
+            hint: t('section', 'Seção'),
+            run: () => goToSection(link.dataset.section),
+        });
+    });
 
-// Navegação com teclado dentro da palette
-palette.input.addEventListener('keydown', (e) => palette.handleKeydown(e));
+    // opensDialog: o comando abre outro diálogo e herda o retorno de foco
+    const commands = [
+        ...sectionCommands,
+        ...(onHub ? [] : [{ label: t('hub', 'Hub'), hint: t('page', 'Página'), run: () => { window.location.href = hubUrl; } }]),
+        { label: t('toggleTheme', 'Alternar tema claro / escuro'), hint: t('action', 'Ação'), run: toggleTheme },
+        { label: t('switchLanguage', 'Switch to English'), hint: t('language', 'Idioma'), run: switchLanguage },
+        { label: t('downloadResume', 'Baixar currículo PDF'), hint: t('pdf', 'PDF'), run: downloadResume },
+        { label: 'GitHub', hint: t('link', 'Link'), run: () => openExternal('https://github.com/davioliveiraes') },
+        { label: 'LinkedIn', hint: t('link', 'Link'), run: () => openExternal('https://www.linkedin.com/in/davioliveiraes/') },
+        { label: t('terminal', 'Terminal'), hint: 'Ctrl + `', opensDialog: true, run: () => openTerminal() },
+        ...paletteProjects.map((project) => ({
+            label: project.title,
+            hint: t('project', 'Projeto'),
+            opensDialog: true,
+            run: () => openProject(project.id),
+        })),
+    ];
 
-// Botão trigger no header (ausente no hub minimalista — página sem busca)
-const paletteTriggerEl = document.getElementById('paletteTrigger');
-if (paletteTriggerEl) paletteTriggerEl.addEventListener('click', () => palette.open());
+    let filteredCommands = commands;
+    let selectedIndex = 0;
 
-// Fechar ao clicar no overlay
-palette.overlay.addEventListener('click', (e) => {
-    if (e.target === palette.overlay) palette.close();
-});
-
-// ============================================
-// TERMINAL (easter egg) — Ctrl+` ou via palette
-// ============================================
-const terminal = {
-    overlay: document.getElementById('terminalOverlay'),
-    output: document.getElementById('terminalOutput'),
-    input: document.getElementById('terminalInput'),
-    history: [],
-    historyIndex: -1,
-    booted: false,
-
-    t(pt, en) {
-        return isEN ? en : pt;
-    },
-
-    open() {
-        palette.close();
-        openDialog(this.overlay);
-        if (!this.booted) {
-            this.booted = true;
-            this.print(this.t(
-                'Bem-vindo ao portfólio de <span class="term-accent">Davi Oliveira</span>! 🎉\nVocê encontrou o terminal secreto. Digite <span class="term-accent">help</span> para ver os comandos.',
-                "Welcome to <span class=\"term-accent\">Davi Oliveira</span>'s portfolio! 🎉\nYou found the secret terminal. Type <span class=\"term-accent\">help</span> to see the commands."
-            ));
-        }
-        setTimeout(() => this.input.focus(), 50);
-    },
-
-    close() {
-        closeDialog(this.overlay);
-    },
-
-    print(html, cssClass = '') {
-        const line = document.createElement('div');
-        line.className = 'term-line' + (cssClass ? ' ' + cssClass : '');
-        line.innerHTML = html;
-        this.output.appendChild(line);
-        this.output.parentElement.scrollTop = this.output.parentElement.scrollHeight;
-    },
-
-    run(raw) {
-        const cmd = raw.trim().toLowerCase();
-        this.print(`<span class="term-accent">davi@portfolio:~$</span> <span class="term-cmd">${raw.replace(/</g, '&lt;')}</span>`);
-        if (!cmd) return;
-
-        this.history.push(raw);
-        this.historyIndex = this.history.length;
-
-        const go = (section) => {
-            this.print(this.t('Indo para', 'Going to') + ' #' + section + '...');
-            this.close();
-            scrollToSection(section);
-        };
-
-        const commands = {
-            help: () => this.print(this.t(
-                'Comandos disponíveis:\n  <span class="term-accent">whoami</span>       quem eu sou\n  <span class="term-accent">projetos</span>     o que eu construí\n  <span class="term-accent">skills</span>       tecnologias que uso\n  <span class="term-accent">experiencia</span>  minha trajetória\n  <span class="term-accent">formacao</span>     estudos e certificações\n  <span class="term-accent">contato</span>      vamos conversar\n  <span class="term-accent">social</span>       minhas redes\n  <span class="term-accent">github</span>       meu GitHub\n  <span class="term-accent">linkedin</span>     meu LinkedIn\n  <span class="term-accent">theme</span>        alternar dark/light\n  <span class="term-accent">clear</span>        limpar a tela\n  <span class="term-accent">exit</span>         fechar o terminal',
-                'Available commands:\n  <span class="term-accent">whoami</span>       who I am\n  <span class="term-accent">projects</span>     what I have built\n  <span class="term-accent">skills</span>       technologies I use\n  <span class="term-accent">experience</span>   my journey\n  <span class="term-accent">education</span>    studies and certifications\n  <span class="term-accent">contact</span>      let\'s talk\n  <span class="term-accent">social</span>       my networks\n  <span class="term-accent">github</span>       my GitHub\n  <span class="term-accent">linkedin</span>     my LinkedIn\n  <span class="term-accent">theme</span>        toggle dark/light\n  <span class="term-accent">clear</span>        clear the screen\n  <span class="term-accent">exit</span>         close the terminal'
-            )),
-            whoami: () => this.print(this.t(
-                'Davi Oliveira — engenheiro de software. Desenvolvimento, dados e IA aplicada com Python.',
-                'Davi Oliveira — software engineer. Development, data, and applied AI with Python.'
-            )),
-            projetos: () => go('projetos'),
-            projects: () => go('projetos'),
-            skills: () => go('habilidades'),
-            habilidades: () => go('habilidades'),
-            experiencia: () => go('experiencia'),
-            experiencias: () => go('experiencia'),
-            experience: () => go('experiencia'),
-            formacao: () => go('formacao'),
-            education: () => go('formacao'),
-            contato: () => go('contatos'),
-            contact: () => go('contatos'),
-            social: () => this.print('github.com/davioliveiraes · linkedin.com/in/davioliveiraes · instagram.com/davioliveiraes'),
-            github: () => { window.open('https://github.com/davioliveiraes', '_blank', 'noopener'); this.print('GitHub ↗'); },
-            linkedin: () => { window.open('https://www.linkedin.com/in/davioliveiraes/', '_blank', 'noopener'); this.print('LinkedIn ↗'); },
-            theme: () => {
-                themeToggle.click();
-                this.print(this.t('Tema alternado. 🎨', 'Theme toggled. 🎨'));
-            },
-            ls: () => this.print('inicio/  experiencia/  habilidades/  projetos/  formacao/  contatos/'),
-            pwd: () => this.print('/home/davi/portfolio'),
-            date: () => this.print(new Date().toLocaleString(isEN ? 'en-US' : 'pt-BR')),
-            sudo: () => this.print(this.t(
-                'davi não está no arquivo sudoers. Este incidente será reportado. 😄',
-                'davi is not in the sudoers file. This incident will be reported. 😄'
-            ), 'term-error'),
-            clear: () => { this.output.innerHTML = ''; },
-            exit: () => this.close(),
-        };
-
-        if (commands[cmd]) {
-            commands[cmd]();
+    function updateSelection() {
+        $$('.command', paletteResults).forEach((item, index) => item.setAttribute('aria-selected', String(index === selectedIndex)));
+        const current = document.getElementById('cmd-' + selectedIndex);
+        if (current) {
+            paletteInput.setAttribute('aria-activedescendant', current.id);
+            current.scrollIntoView({ block: 'nearest' });
         } else {
-            this.print(this.t(
-                `comando não encontrado: ${cmd} — tente <span class="term-accent">help</span>`,
-                `command not found: ${cmd} — try <span class="term-accent">help</span>`
-            ), 'term-error');
+            paletteInput.removeAttribute('aria-activedescendant');
         }
     }
-};
 
-if (terminal.overlay) {
-    // Atalho Ctrl+` (crase)
-    document.addEventListener('keydown', (e) => {
-        if (e.ctrlKey && (e.key === '`' || e.key === "'")) {
-            e.preventDefault();
-            terminal.overlay.classList.contains('open') ? terminal.close() : terminal.open();
-        }
-        if (e.key === 'Escape' && terminal.overlay.classList.contains('open')) {
-            terminal.close();
-        }
-    });
+    function renderPalette() {
+        const query = normalize(paletteInput.value);
+        filteredCommands = query
+            ? commands.filter((command) => normalize(command.label).includes(query) || normalize(command.hint).includes(query))
+            : commands;
+        if (selectedIndex >= filteredCommands.length) selectedIndex = 0;
 
-    terminal.input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            terminal.run(terminal.input.value);
-            terminal.input.value = '';
-        } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            if (terminal.historyIndex > 0) {
-                terminal.historyIndex--;
-                terminal.input.value = terminal.history[terminal.historyIndex];
+        paletteResults.textContent = '';
+        filteredCommands.forEach((command, index) => {
+            const item = document.createElement('li');
+            item.className = 'command';
+            item.id = 'cmd-' + index;
+            item.setAttribute('role', 'option');
+            const label = document.createElement('span');
+            label.textContent = command.label;
+            const hint = document.createElement('small');
+            hint.textContent = command.hint;
+            item.append(label, hint);
+            item.addEventListener('click', () => runCommand(index));
+            item.addEventListener('mousemove', () => {
+                if (selectedIndex !== index) {
+                    selectedIndex = index;
+                    updateSelection();
+                }
+            });
+            paletteResults.appendChild(item);
+        });
+        paletteResults.hidden = filteredCommands.length === 0;
+        paletteEmpty.hidden = filteredCommands.length > 0;
+        updateSelection();
+    }
+
+    function runCommand(index) {
+        const command = filteredCommands[index];
+        if (!command) return;
+        if (!command.opensDialog) closeDialog(palette);
+        command.run();
+    }
+
+    function openPalette(opener) {
+        if (!palette) return;
+        paletteInput.value = '';
+        selectedIndex = 0;
+        renderPalette();
+        openDialog(palette, opener);
+        paletteInput.focus();
+    }
+
+    if (palette && paletteInput && paletteResults && paletteEmpty) {
+        paletteInput.addEventListener('input', () => {
+            selectedIndex = 0;
+            renderPalette();
+        });
+        paletteInput.addEventListener('keydown', (event) => {
+            const total = filteredCommands.length;
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                if (!total) return;
+                selectedIndex = (selectedIndex + (event.key === 'ArrowDown' ? 1 : -1) + total) % total;
+                updateSelection();
+            } else if (event.key === 'Enter') {
+                event.preventDefault();
+                runCommand(selectedIndex);
+            } else if (event.key === 'Escape') {
+                // Num campo de busca preenchido o Esc só limparia o texto: aqui
+                // ele sempre fecha a paleta, como nos demais diálogos.
+                event.preventDefault();
+                closeDialog(palette);
             }
-        } else if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            if (terminal.historyIndex < terminal.history.length - 1) {
-                terminal.historyIndex++;
-                terminal.input.value = terminal.history[terminal.historyIndex];
-            } else {
-                terminal.historyIndex = terminal.history.length;
-                terminal.input.value = '';
-            }
+        });
+        const trigger = $('#paletteTrigger');
+        if (trigger) trigger.addEventListener('click', () => openPalette(trigger));
+    }
+
+    // ---------- Atalhos globais ----------
+    document.addEventListener('keydown', (event) => {
+        const modifier = event.ctrlKey || event.metaKey;
+        if (!modifier) return;
+        if (event.key.toLowerCase() === 'k' && palette) {
+            event.preventDefault();
+            if (palette.open) closeDialog(palette);
+            else if (!$('dialog[open]')) openPalette(document.activeElement);
+        } else if ((event.key === '`' || event.key === "'" || event.code === 'Backquote') && terminal) {
+            event.preventDefault();
+            if (terminal.open) closeDialog(terminal);
+            else if (!$('dialog[open]')) openTerminal(document.activeElement);
         }
     });
 
-    document.getElementById('terminalClose').addEventListener('click', () => terminal.close());
-    terminal.overlay.addEventListener('click', (e) => {
-        if (e.target === terminal.overlay) terminal.close();
-    });
-    document.getElementById('terminalBody').addEventListener('click', () => terminal.input.focus());
-
-    // Entrada pela Command Palette
-    palette.commands.push({
-        label: PF.i18n.terminal || 'Terminal',
-        hint: 'Ctrl+`',
-        action: () => terminal.open(),
+    // ---------- Contato: copiar e-mail ----------
+    $$('.copy-email').forEach((button) => {
+        button.addEventListener('click', async () => {
+            const email = button.dataset.email;
+            try {
+                await navigator.clipboard.writeText(email);
+                toast(t('emailCopied', 'E-mail copiado.'));
+            } catch (error) {
+                toast(t('emailFallback', 'E-mail:') + ' ' + email);
+            }
+        });
     });
 
     // Dica para quem abre o DevTools
-    console.log('%c$ davi@portfolio:~  —  ' + terminal.t('aperte Ctrl+` para abrir o terminal secreto', 'press Ctrl+` to open the secret terminal'), 'font-family: monospace; color: #8fd6a0;');
-}
+    console.log('%c$ davi@portfolio:~  —  Ctrl + `', 'font-family: monospace; color: #ff7076;');
+})();

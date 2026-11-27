@@ -1,0 +1,14 @@
+{% load i18n %}
+{# Só links reais: sem repositório nem site, o card não mostra botões falsos #}
+{% if project.github_url or project.live_url %}
+<div class="project-links">
+    {% if project.github_url %}
+    <a href="{{ project.github_url }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/></svg>{% if modal %}{% trans "Ver código no GitHub" %}{% else %}{% trans "Código" %}{% endif %}</a>
+    {% endif %}
+    {% if project.live_url %}
+    <a href="{{ project.live_url }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M14 4h6v6m0-6-9 9M18 14v6H4V6h6"/></svg>{% trans "Visitar site" %}</a>
+    {% endif %}
+</div>
+{% elif project.category == "empresarial" %}
+<div class="project-links"><span class="muted">{% if modal %}{% trans "Projeto empresarial. Entre em contato para conhecer o trabalho." %}{% else %}{% trans "Projeto empresarial" %}{% endif %}</span></div>
+{% endif %}

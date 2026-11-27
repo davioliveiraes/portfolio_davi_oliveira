@@ -976,3 +976,374 @@ msgstr "Experience, projects, and education"
 #~ "the goal of applying my knowledge in a real-world environment, continuously "
 #~ "growing, and contributing well-structured solutions. My focus is clear: "
 #~ "turning logic, data, and technology into solutions that create real impact."
+
+msgid "Buscar seções e ações"
+msgstr "Search sections and actions"
+
+msgid "Menu móvel"
+msgstr "Mobile menu"
+
+msgid "Software, dados e ideias em movimento."
+msgstr "Software, data, and ideas in motion."
+
+msgid "Abrir terminal"
+msgstr "Open terminal"
+
+msgid "Aonde vamos?"
+msgstr "Where to?"
+
+msgid "Busque seções, projetos ou ações…"
+msgstr "Search sections, projects, or actions…"
+
+msgid "Buscar"
+msgstr "Search"
+
+msgid "Resultados"
+msgstr "Results"
+
+msgid "Use ↑ ↓ para navegar · Enter para abrir · Esc para fechar"
+msgstr "Use ↑ ↓ to navigate · Enter to open · Esc to close"
+
+msgid "Comando"
+msgstr "Command"
+
+msgid "Fechar"
+msgstr "Close"
+
+msgid "Baixar currículo PDF"
+msgstr "Download résumé PDF"
+
+msgid "Tecnologia com propósito"
+msgstr "Technology with purpose"
+
+msgid "Programo, automatizo e transformo"
+msgstr "I code, automate, and turn"
+
+msgid "dados em decisão."
+msgstr "data into decisions."
+
+msgid "Explorar portfólio"
+msgstr "Explore portfolio"
+
+msgid "Morada Nova, CE · Brasil"
+msgstr "Morada Nova, CE · Brazil"
+
+msgid "Remoto & híbrido"
+msgstr "Remote & hybrid"
+
+msgid "Explore"
+msgstr "Explore"
+
+msgid "Conheça meu trabalho"
+msgstr "Get to know my work"
+
+msgid "Da ideia à solução. Escolha por onde começar."
+msgstr "From idea to solution. Choose where to begin."
+
+msgid "Atalhos"
+msgstr "Shortcuts"
+
+msgid "Explorar"
+msgstr "Explore"
+
+msgid "Portfólio & currículo"
+msgstr "Portfolio & résumé"
+
+msgid "Experiência, habilidades e formação"
+msgstr "Experience, skills, and education"
+
+msgid "Sistemas, dados e soluções em produção"
+msgstr "Systems, data, and real-world solutions"
+
+msgid "Oportunidades e novos projetos"
+msgstr "Opportunities and new projects"
+
+msgid "Retrato de Davi Oliveira"
+msgstr "Portrait of Davi Oliveira"
+
+msgid "Áreas de atuação"
+msgstr "Areas of expertise"
+
+msgid "Engenharia de Software"
+msgstr "Software Engineering"
+
+msgid "Engenharia de Dados"
+msgstr "Data Engineering"
+
+msgid "Inteligência Artificial"
+msgstr "Artificial Intelligence"
+
+msgid "Software."
+msgstr "Software."
+
+msgid "Dados."
+msgstr "Data."
+
+msgid "IA aplicada."
+msgstr "Applied AI."
+
+msgid "Sou Davi Oliveira. Transformo problemas reais em"
+msgstr "I’m Davi Oliveira. I turn real problems into"
+
+msgid "soluções que fazem sentido."
+msgstr "solutions that make sense."
+
+msgid "Crio sistemas, automações e indicadores com desenvolvimento, dados e IA para resolver problemas reais de negócio."
+msgstr "I build systems, automations, and indicators with software development, data, and AI to solve real business problems."
+
+msgid "Baixar currículo"
+msgstr "Download résumé"
+
+msgid "Código, contexto e"
+msgstr "Code, context, and"
+
+msgid "visão de negócio."
+msgstr "business perspective."
+
+msgid "Morada Nova, CE"
+msgstr "Morada Nova, CE"
+
+msgid "Remoto / Híbrido"
+msgstr "Remote / Hybrid"
+
+msgid "Ideias que viraram"
+msgstr "Ideas turned into"
+
+msgid "soluções."
+msgstr "solutions."
+
+msgid "Uma seleção de sistemas, integrações e experimentos que conectam tecnologia e negócio."
+msgstr "A selection of systems, integrations, and experiments connecting technology and business."
+
+msgid "Filtrar projetos"
+msgstr "Filter projects"
+
+msgid "Empresariais"
+msgstr "Business"
+
+msgid "Técnicos"
+msgstr "Technical"
+
+msgid "Sites & landing pages"
+msgstr "Sites & landing pages"
+
+msgid "%(counter)s projeto"
+msgid_plural "%(counter)s projetos"
+msgstr[0] "%(counter)s project"
+msgstr[1] "%(counter)s projects"
+
+msgid "Ver detalhes de %(name)s"
+msgstr "View details for %(name)s"
+
+msgid "Ver projeto"
+msgstr "View project"
+
+msgid "Tecnologias"
+msgstr "Technologies"
+
+msgid "Ver código no GitHub"
+msgstr "View code on GitHub"
+
+msgid "Visitar site"
+msgstr "Visit site"
+
+msgid "Projeto empresarial"
+msgstr "Business project"
+
+msgid "Projeto empresarial. Entre em contato para conhecer o trabalho."
+msgstr "Business project. Get in touch to learn more."
+
+msgid "Projetos em breve."
+msgstr "Projects coming soon."
+
+msgid "Em breve."
+msgstr "Coming soon."
+
+msgid "Habilidades & tecnologias"
+msgstr "Skills & technologies"
+
+msgid "Ferramentas para"
+msgstr "Tools to"
+
+msgid "construir melhor."
+msgstr "build better."
+
+msgid "Do backend à inteligência artificial: uma base técnica conectada ao problema de cada projeto."
+msgstr "From backend to artificial intelligence: a technical foundation connected to each project’s challenge."
+
+msgid "Trajetória"
+msgstr "Journey"
+
+msgid "Experiência que"
+msgstr "Experience that"
+
+msgid "se conecta."
+msgstr "connects."
+
+msgid "Tecnologia, operação e negócio. Cada etapa contribui para a forma como construo soluções hoje."
+msgstr "Technology, operations, and business. Each step shapes the way I build solutions today."
+
+msgid "Atual"
+msgstr "Current"
+
+msgid "Aprendizado"
+msgstr "Continuous"
+
+msgid "em movimento."
+msgstr "learning."
+
+msgid "Formação acadêmica e aprendizado contínuo para transformar conhecimento em prática."
+msgstr "Academic education and continuous learning to put knowledge into practice."
+
+msgid "Cursos & certificações"
+msgstr "Courses & certifications"
+
+msgid "%(counter)s certificação"
+msgid_plural "%(counter)s certificações"
+msgstr[0] "%(counter)s certification"
+msgstr[1] "%(counter)s certifications"
+
+msgid "Vamos construir"
+msgstr "Let’s build"
+
+msgctxt "título da seção de contato"
+msgid "algo"
+msgstr "something"
+
+msgid "juntos."
+msgstr "together."
+
+msgid "Copiar e-mail"
+msgstr "Copy email"
+
+msgid "Conte sobre sua ideia"
+msgstr "Tell me about your idea"
+
+msgid "Uma boa conversa é o primeiro passo."
+msgstr "A good conversation is the first step."
+
+msgid "Seu e-mail"
+msgstr "Your email"
+
+msgid "Como posso chamar você?"
+msgstr "What should I call you?"
+
+msgid "voce@empresa.com"
+msgstr "you@company.com"
+
+msgid "Me conte sobre seu projeto ou oportunidade…"
+msgstr "Tell me about your project or opportunity…"
+
+msgid "Seus dados são usados apenas para responder ao seu contato."
+msgstr "Your details are only used to reply to your message."
+
+msgid "Mensagem enviada"
+msgstr "Message sent"
+
+msgid "Enviar outra mensagem"
+msgstr "Send another message"
+
+msgid "Página"
+msgstr "Page"
+
+msgid "Idioma"
+msgstr "Language"
+
+msgid "Alternar tema claro / escuro"
+msgstr "Toggle light / dark theme"
+
+msgid "Ativar tema claro"
+msgstr "Switch to light theme"
+
+msgid "Ativar tema escuro"
+msgstr "Switch to dark theme"
+
+msgid "Nenhum resultado. Tente outro termo."
+msgstr "No results. Try another term."
+
+msgid "projeto"
+msgstr "project"
+
+msgid "projetos"
+msgstr "projects"
+
+msgid "E-mail copiado."
+msgstr "Email copied."
+
+msgid "E-mail:"
+msgstr "Email:"
+
+msgid "Fechar menu"
+msgstr "Close menu"
+
+msgid "Bem-vindo ao meu terminal. Digite help para começar."
+msgstr "Welcome to my terminal. Type help to get started."
+
+msgid "Comandos disponíveis:"
+msgstr "Available commands:"
+
+msgid "Davi Oliveira — Engenheiro de Software. Python, dados, IA e automação."
+msgstr "Davi Oliveira — Software Engineer. Python, data, AI, and automation."
+
+msgid "Indo para"
+msgstr "Going to"
+
+msgid "Tema alternado."
+msgstr "Theme toggled."
+
+msgid "davi não está no arquivo sudoers. Este incidente será reportado."
+msgstr "davi is not in the sudoers file. This incident will be reported."
+
+msgid "comando não encontrado: {cmd}. Digite help."
+msgstr "command not found: {cmd}. Type help."
+
+msgid "quem eu sou"
+msgstr "who I am"
+
+msgid "o que eu construí"
+msgstr "what I have built"
+
+msgid "tecnologias que uso"
+msgstr "technologies I use"
+
+msgid "minha trajetória"
+msgstr "my journey"
+
+msgid "estudos e certificações"
+msgstr "studies and certifications"
+
+msgid "vamos conversar"
+msgstr "let's talk"
+
+msgid "minhas redes"
+msgstr "my networks"
+
+msgid "meu GitHub"
+msgstr "my GitHub"
+
+msgid "meu LinkedIn"
+msgstr "my LinkedIn"
+
+msgid "alternar claro/escuro"
+msgstr "toggle dark/light"
+
+msgid "limpar a tela"
+msgstr "clear the screen"
+
+msgid "fechar o terminal"
+msgstr "close the terminal"
+
+msgid "Davi Oliveira - Currículo"
+msgstr "Davi Oliveira - Résumé"
+
+msgid "Currículo completo de Davi Oliveira: projetos, competências, experiência profissional e formação em Engenharia de Software, dados e IA aplicada."
+msgstr "Davi Oliveira's full résumé: projects, skills, professional experience, and education in Software Engineering, data, and applied AI."
+
+msgid "carrossel"
+msgstr "carousel"
+
+msgid "Redes sociais"
+msgstr "Social media"
+
+msgid "Engenheiro de Software com foco em Python, backend e dados. Crio sistemas, automações e indicadores com IA aplicada para resolver problemas reais de negócio."
+msgstr "Software Engineer focused on Python, backend, and data. I build systems, automations, and indicators with applied AI to solve real business problems."
