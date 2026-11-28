@@ -61,11 +61,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261127-footer-icon">
-    <!-- Ícone "d.": SVG nos navegadores atuais, PNG 32px de reserva e 180px para iPhone/iPad -->
-    <link rel="icon" href="{% static 'images/favicon-32.png' %}" type="image/png" sizes="32x32">
-    <link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261128-readme-peek">
+    <!-- Ícone "d.": SVG nos navegadores atuais, PNG 32px de reserva e 180px para iPhone/iPad.
+         O ?v= muda quando o ícone muda: navegadores guardam favicon por muito tempo. -->
+    <link rel="icon" href="{% static 'images/favicon-32.png' %}?v=20261128-petroleo" type="image/png" sizes="32x32">
+    <link rel="icon" href="{% static 'images/favicon.svg' %}?v=20261128-petroleo" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}?v=20261128-petroleo">
     {% block extra_css %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}" data-hub-url="{% url 'core:home' %}" data-resume-url="{% url 'core:curriculo' %}">
@@ -171,7 +172,7 @@
 
     {% ui_strings %}
     {{ palette_projects|json_script:"palette-projects" }}
-    <script src="{% static 'js/main.js' %}?v=20261127-carousel"></script>
+    <script src="{% static 'js/main.js' %}?v=20261128-readme-peek"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

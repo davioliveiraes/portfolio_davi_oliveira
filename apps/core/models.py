@@ -114,6 +114,32 @@ class Project(TranslatableMixin, models.Model):
         "Ideal 2:1 (920x460); outras proporções são cortadas pelo card. "
         "Vazio: o card usa a capa neutra (projeto sem interface).",
     )
+    # Mini README: só aparece no modal de detalhes, nunca no card. Cada bloco
+    # vazio some do modal; sem nenhum, o modal fica como antes.
+    context = models.TextField(
+        _("Contexto"),
+        blank=True,
+        help_text="Para quem e por que o projeto existe. Aparece no modal.",
+    )
+    context_en = models.TextField(_("Contexto (EN)"), blank=True)
+    problem = models.TextField(
+        _("Problema"), blank=True, help_text="O que precisava ser resolvido."
+    )
+    problem_en = models.TextField(_("Problema (EN)"), blank=True)
+    solution = models.TextField(
+        _("Solução"),
+        blank=True,
+        help_text="O que foi construído para resolver. Um ponto por linha.",
+    )
+    solution_en = models.TextField(_("Solução (EN)"), blank=True)
+    skills = models.CharField(
+        _("Habilidades"),
+        max_length=255,
+        blank=True,
+        help_text="Competências aplicadas no projeto, separadas por vírgula. "
+        "As tecnologias continuam em Tags.",
+    )
+    skills_en = models.CharField(_("Habilidades (EN)"), max_length=255, blank=True)
     order = models.PositiveSmallIntegerField(
         _("Destaque"),
         default=0,
@@ -141,6 +167,32 @@ class Project(TranslatableMixin, models.Model):
     @property
     def tag_list(self):
         return [t.strip() for t in self.i18n("tags").split(",") if t.strip()]
+
+    @property
+    def context_i18n(self):
+        return self.i18n("context").strip()
+
+    @property
+    def problem_i18n(self):
+        return self.i18n("problem").strip()
+
+    @property
+    def solution_list(self):
+        return [s.strip() for s in self.i18n("solution").splitlines() if s.strip()]
+
+    @property
+    def skill_list(self):
+        return [s.strip() for s in self.i18n("skills").split(",") if s.strip()]
+
+    @property
+    def has_readme(self):
+        """Há algum bloco do mini README preenchido para mostrar no modal."""
+        return bool(
+            self.context_i18n
+            or self.problem_i18n
+            or self.solution_list
+            or self.skill_list
+        )
 
     @property
     def repo_name(self):

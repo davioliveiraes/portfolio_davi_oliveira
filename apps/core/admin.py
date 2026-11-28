@@ -30,6 +30,34 @@ class ProjectAdmin(admin.ModelAdmin):
     list_editable = ("category", "order")
     list_filter = ("category",)
     search_fields = ("title", "description", "tags")
+    fieldsets = (
+        (
+            "Card",
+            {
+                "fields": (
+                    "category",
+                    ("title", "title_en"),
+                    ("description", "description_en"),
+                    ("tags", "tags_en"),
+                    "image",
+                )
+            },
+        ),
+        (
+            "Mini README (modal de detalhes)",
+            {
+                "description": "Aparece só ao abrir o projeto. Blocos vazios "
+                "não são mostrados.",
+                "fields": (
+                    ("context", "context_en"),
+                    ("problem", "problem_en"),
+                    ("solution", "solution_en"),
+                    ("skills", "skills_en"),
+                ),
+            },
+        ),
+        ("Links e ordem", {"fields": ("github_url", "live_url", "order")}),
+    )
 
 
 @admin.register(Experience)

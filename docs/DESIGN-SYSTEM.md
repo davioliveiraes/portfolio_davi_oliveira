@@ -8,7 +8,7 @@ do protótipo, está em `design-system-aprovado/`.
 
 1. Nenhum conteúdo fica preso dentro de um card. Projetos, experiência e cursos ficam em carrosséis de arrastar (decisão de 27/11/2026, depois da aprovação); cada slide mostra tudo, sem rolagem interna. Habilidades e formação continuam em grade.
 2. Tipografia e espaço criam a hierarquia. Divisórias finas substituem cartões e sombras.
-3. Preto e branco dominam. O vermelho marca palavras-chave, estados e detalhes, nunca grandes superfícies.
+3. Preto e branco dominam. O azul petróleo marca palavras-chave, estados e detalhes, nunca grandes superfícies. Ele substituiu o vermelho da aprovação em 28/11/2026; só os erros de formulário continuam em vermelho.
 4. Fotografia natural (`static/images/profile-editorial*.webp`), sem efeitos. O enquadramento muda só por CSS.
 5. A mesma linguagem no hub, no currículo, nos menus, nos diálogos e nos dois idiomas.
 
@@ -21,10 +21,12 @@ do protótipo, está em `design-system-aprovado/`.
 | `--text` | `#1b1b1b` | `#f2f2ef` | Texto e botão sólido |
 | `--muted` | `#626260` | `#aaa9a5` | Texto secundário (todo `<p>` por padrão) |
 | `--border` | `#dcdcd8` | `#353534` | Divisórias e separadores decorativos |
-| `--accent` | `#bc252c` | `#ff7076` | Destaques (`<em>`), foco, estados |
+| `--accent` | `#0c7792` | `#33adcc` | Azul petróleo (matiz 192°): destaques (`<em>`), foco, estados |
+| `--accent-inverse` | `#33adcc` | `#0c7792` | Destaque sobre fundo invertido (ponto do ícone "d.") |
+| `--error` | `#b3261e` | `#ff8a80` | Erros de formulário (vermelho de propósito: é estado, não destaque) |
 | `--header` | `#fbfbfa` | `#141414` | Cabeçalho sólido |
 
-Contraste medido: todos os pares de texto passam WCAG AA nos dois temas (mínimo de 5,35:1, que é accent ou muted sobre surface no claro).
+Contraste medido: todos os pares de texto passam WCAG AA nos dois temas. O mínimo é 4,52:1 (accent sobre surface no claro); `#0c7792` é o tom mais claro e vivo desse matiz que ainda passa ali.
 O tema escuro vale com `html[data-theme="dark"]`. Sem JS, ele segue `prefers-color-scheme`.
 
 Fontes: **Manrope** (títulos e marca, até 800), **DM Sans** (corpo e controles) e mono do sistema (terminal e símbolos técnicos), todas pelo Google Fonts.
@@ -32,9 +34,9 @@ Corpo de 16px / 1.65. Raio de 2–3px nos controles e imagens e de 5px nos diál
 
 ## Marca e ícone
 
-- Ícone "d." (quadrado arredondado, "d" e ponto vermelho), desenhado com formas, sem depender de fonte.
+- Ícone "d." (quadrado arredondado, "d" e ponto azul petróleo `#33adcc`), desenhado com formas, sem depender de fonte.
 - Favicon: `static/images/favicon.svg`, com `favicon-32.png` de reserva e `apple-touch-icon.png` (180px, quadrado cheio).
-- Cabeçalho e rodapé: o mesmo desenho em SVG inline (`core/_brand_icon.html`) ao lado de `davi.oliveira`, com 32px (28px no celular). No tema claro é igual ao favicon; no escuro as cores se invertem (quadrado claro, "d" escuro), porque usam `--text`, `--bg` e `--accent`.
+- Cabeçalho e rodapé: o mesmo desenho em SVG inline (`core/_brand_icon.html`) ao lado de `davi.oliveira`, com 32px (28px no celular). No tema claro é igual ao favicon; no escuro as cores se invertem (quadrado claro, "d" escuro), porque usam `--text`, `--bg` e `--accent-inverse`.
 
 ## Layout
 
@@ -52,7 +54,9 @@ Corpo de 16px / 1.65. Raio de 2–3px nos controles e imagens e de 5px nos diál
 - Teclado: o trilho é focável (`role="region"`, `aria-roledescription="carrossel"`), e ← → mudam de página. O Tab percorre os links dos slides, e o navegador traz o slide focado para a vista.
 - O filtro de projetos volta o carrossel ao início e recalcula os controles. O link `#projeto-<id>` rola o trilho até o card.
 - Sem JS, a barra de rolagem nativa fica visível. Na impressão, os carrosséis viram grade de duas colunas.
-- Para mudar quantos slides cabem por vista, ajuste `--slide` (e `--gap`) na classe do trilho: `.projects-track`, `.experience-track` ou `.certs-track`.
+- A ponta do próximo slide aparece cortada na borda: é o sinal de que o trilho continua (as setas ficam embaixo, junto do progresso e do contador). No desktop e no tablet, `--per-view` define os slides inteiros por vista (2 em projetos e experiência, 3 em cursos) e `--peek` a fração visível do próximo (0,12, sempre abaixo de 0,5 para o contador e as setas contarem só os inteiros). No celular, cada trilho define `--slide` direto (82–88%). Quando tudo cabe (ex.: filtro com 2 projetos), o JS marca `.is-static` e a ponta some.
+- Para mudar quantos slides cabem por vista, ajuste `--per-view` (e `--gap`) na classe do trilho: `.projects-track`, `.experience-track` ou `.certs-track`; no celular, `--slide`.
+- Ao mudar `style.css` ou `main.js`, troque o `?v=` deles em `base.html`.
 
 ## Páginas e templates
 
@@ -68,7 +72,7 @@ Corpo de 16px / 1.65. Raio de 2–3px nos controles e imagens e de 5px nos diál
 
 | Dado | Onde aparece | Observação |
 |---|---|---|
-| Projeto (`Project`) | Card, filtro, modal e busca ⌘K | O filtro usa os rótulos curtos de `views.FILTER_LABELS`; categoria nova cai no fim com o rótulo do modelo. Sem imagem, o card mostra uma capa neutra com o nome do repositório. Sem links, nenhum botão aparece (e "Projeto empresarial" aparece na categoria empresarial). |
+| Projeto (`Project`) | Card, filtro, modal e busca ⌘K | O filtro usa os rótulos curtos de `views.FILTER_LABELS`; categoria nova cai no fim com o rótulo do modelo. Sem imagem, o card mostra uma capa neutra com o nome do repositório. Sem links, nenhum botão aparece (e "Projeto empresarial" aparece na categoria empresarial). O modal ainda mostra o mini README (`core/_project_readme.html`): Contexto, Problema, Solução (um ponto por linha) e Habilidades (separadas por vírgula), em uma ficha com o rótulo à esquerda. Bloco vazio no admin não aparece; o card nunca mostra o mini README. |
 | Experiência (`Experience`) | Carrossel, do cargo mais recente ao mais antigo | Selo "Atual" via `Experience.is_current` (período com "até hoje", "present" etc.). |
 | Categoria de skill (`SkillCategory`) | Matriz de habilidades | O símbolo técnico (`{ }`, `SQL`, `AI`…) sai do campo `icon` via o filtro `skill_symbol`. |
 | Certificação (`Certification`) | Lista de cursos | Total e horas são calculados dos registros (`certification_hours`). |
@@ -79,7 +83,7 @@ Corpo de 16px / 1.65. Raio de 2–3px nos controles e imagens e de 5px nos diál
 Coluna central de 560px: foto pequena (96×120, ou 80×100 no celular), nome, tagline e uma linha de bio. Logo abaixo ficam os botões empilhados (Portfólio & currículo, Projetos, Baixar currículo PDF e Vamos conversar), seguidos dos botões das redes, em 4 colunas no desktop e 2 no celular.
 Os 4 botões principais cabem na primeira tela de 360×640 a 1920×1080. Para acrescentar um botão, inclua um `HubLink` em `links.py`, sem mexer no template.
 
-## Destaque em vermelho com segurança
+## Destaque colorido com segurança
 
 - Texto fixo: fragmentos explícitos no template, por exemplo `{% trans "Ideias que viraram" %}<br><em>{% trans "soluções." %}</em>`.
 - Texto do banco: filtro `|accent` (`apps/core/templatetags/portfolio.py`). Ele **escapa** o valor e envolve em `<em>` a primeira ocorrência de Python, Dados/Data, IA/AI, SQL, SOLID ou Software, nunca dentro de uma tag.

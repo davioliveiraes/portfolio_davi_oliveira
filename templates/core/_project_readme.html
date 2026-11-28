@@ -1,0 +1,30 @@
+{% load i18n %}
+{# Mini README do projeto, só no modal. Cada bloco vazio no admin some daqui #}
+{% if project.has_readme %}
+<dl class="project-readme">
+    {% if project.context_i18n %}
+    <div>
+        <dt class="eyebrow">{% trans "Contexto" %}</dt>
+        <dd><p>{{ project.context_i18n }}</p></dd>
+    </div>
+    {% endif %}
+    {% if project.problem_i18n %}
+    <div>
+        <dt class="eyebrow">{% trans "Problema" %}</dt>
+        <dd><p>{{ project.problem_i18n }}</p></dd>
+    </div>
+    {% endif %}
+    {% if project.solution_list %}
+    <div>
+        <dt class="eyebrow">{% trans "Solução" %}</dt>
+        <dd><ul>{% for item in project.solution_list %}<li>{{ item }}</li>{% endfor %}</ul></dd>
+    </div>
+    {% endif %}
+    {% if project.skill_list %}
+    <div>
+        <dt class="eyebrow">{% trans "Habilidades" %}</dt>
+        <dd><ul class="readme-skills">{% for skill in project.skill_list %}<li>{{ skill }}</li>{% endfor %}</ul></dd>
+    </div>
+    {% endif %}
+</dl>
+{% endif %}

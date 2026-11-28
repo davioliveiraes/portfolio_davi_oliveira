@@ -1347,3 +1347,21 @@ msgstr "Social media"
 
 msgid "Engenheiro de Software com foco em Python, backend e dados. Crio sistemas, automações e indicadores com IA aplicada para resolver problemas reais de negócio."
 msgstr "Software Engineer focused on Python, backend, and data. I build systems, automations, and indicators with applied AI to solve real business problems."
+
+msgid "Contexto"
+msgstr "Context"
+
+msgid "Contexto (EN)"
+msgstr "Context (EN)"
+
+msgid "Problema"
+msgstr "Problem"
+
+msgid "Problema (EN)"
+msgstr "Problem (EN)"
+
+msgid "Solução"
+msgstr "Solution"
+
+msgid "Solução (EN)"
+msgstr "Solution (EN)"

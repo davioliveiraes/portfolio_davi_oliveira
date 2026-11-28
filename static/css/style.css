@@ -1,7 +1,8 @@
 /* ============================================================
    Portfólio Davi Oliveira — design system "Editorial"
    Aprovado em 27/11/2026 (design-system-aprovado/). Preto e branco
-   predominantes; vermelho só em trechos, estados e detalhes.
+   predominantes; azul petróleo só em trechos, estados e detalhes
+   (trocado do vermelho original em 28/11/2026).
    Documentação: docs/DESIGN-SYSTEM.md
    ============================================================ */
 
@@ -13,7 +14,12 @@
     --text: #1b1b1b;
     --muted: #626260;
     --border: #dcdcd8;
-    --accent: #bc252c;
+    /* Azul petróleo (matiz 192°): o mais claro e vivo com AA sobre --surface */
+    --accent: #0c7792;
+    /* Destaque sobre fundo invertido (ponto do ícone "d." no quadrado escuro) */
+    --accent-inverse: #33adcc;
+    /* Erros de formulário continuam em vermelho: é estado, não destaque */
+    --error: #b3261e;
     --on: #fff;
     --header: #fbfbfa;
     --display: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -28,7 +34,9 @@ html[data-theme="dark"] {
     --text: #f2f2ef;
     --muted: #aaa9a5;
     --border: #353534;
-    --accent: #ff7076;
+    --accent: #33adcc;
+    --accent-inverse: #0c7792;
+    --error: #ff8a80;
     --on: #141414;
     --header: #141414;
     color-scheme: dark;
@@ -42,7 +50,9 @@ html[data-theme="dark"] {
         --text: #f2f2ef;
         --muted: #aaa9a5;
         --border: #353534;
-        --accent: #ff7076;
+        --accent: #33adcc;
+        --accent-inverse: #0c7792;
+        --error: #ff8a80;
         --on: #141414;
         --header: #141414;
         color-scheme: dark;
@@ -265,7 +275,7 @@ html:not(.js) .project-title {
 }
 
 .brand-icon-dot {
-    fill: var(--accent);
+    fill: var(--accent-inverse);
 }
 
 .desktop-nav {
@@ -579,10 +589,18 @@ html:not([data-theme="dark"]) .icon-moon {
    o zoom das imagens sejam cortados nas bordas do trilho. */
 .carousel {
     --gap: 30px;
-    --slide: calc((100% - var(--gap)) / 2);
 }
 
+/* --per-view slides inteiros e a ponta do próximo (--peek, fração de um
+   slide) cortada na borda: o card pela metade avisa que o trilho continua.
+   O --peek fica abaixo de 0,5 para o contador e as setas contarem só os
+   slides inteiros. No celular, cada trilho define --slide direto. */
 .carousel-track {
+    --per-view: 2;
+    --peek: 0.12;
+    --slide: calc(
+        (100% - var(--per-view) * var(--gap)) / (var(--per-view) + var(--peek))
+    );
     position: relative;
     display: flex;
     gap: var(--gap);
@@ -593,6 +611,11 @@ html:not([data-theme="dark"]) .icon-moon {
     scroll-padding-inline: 8px;
     padding: 8px;
     margin: -8px;
+}
+
+/* Sem nada para rolar (o JS marca .is-static), não há próximo para mostrar */
+.carousel.is-static .carousel-track {
+    --peek: 0;
 }
 
 .carousel-track > * {
@@ -1255,7 +1278,7 @@ html:not(.js) .carousel-track {
 
 .certs-track {
     --gap: 40px;
-    --slide: calc((100% - 2 * var(--gap)) / 3);
+    --per-view: 3;
 }
 
 .cert {
@@ -1378,19 +1401,19 @@ textarea {
 }
 
 .contact-form [aria-invalid="true"] {
-    border-color: var(--accent);
+    border-color: var(--error);
 }
 
 .field-error {
     font-size: 13px;
-    color: var(--accent);
+    color: var(--error);
     margin-top: 6px;
 }
 
 .form-alert {
     font-size: 14px;
     color: var(--text);
-    border-left: 2px solid var(--accent);
+    border-left: 2px solid var(--error);
     padding: 4px 0 4px 12px;
     margin-top: 18px;
 }
@@ -1572,10 +1595,14 @@ dialog::backdrop {
     width: min(760px, calc(100% - 32px));
 }
 
+/* Fica visível enquanto o modal rola (o mini README deixa o conteúdo longo).
+   A margem inferior negativa anula a altura do botão: ele flutua sobre a
+   imagem sem empurrar o conteúdo. */
 .floating-close {
-    position: absolute;
+    position: sticky;
     top: 14px;
-    right: 14px;
+    display: flex;
+    margin: 14px 14px -54px auto;
     background: var(--bg);
     border: 1px solid var(--border);
     z-index: 1;
@@ -1606,6 +1633,73 @@ dialog::backdrop {
     font-size: 14px;
 }
 
+/* Mini README: rótulo à esquerda, conteúdo à direita, linha entre blocos */
+.project-readme {
+    margin: 30px 0 0;
+}
+
+.project-readme > div {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 6px 24px;
+    padding: 18px 0;
+    border-top: 1px solid var(--border);
+}
+
+.project-readme dt {
+    font-size: 11px;
+    letter-spacing: 0.09em;
+    padding-top: 3px;
+}
+
+.project-readme dd {
+    margin: 0;
+    font-size: 15px;
+}
+
+.project-readme dd > ul {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--muted);
+    display: grid;
+    gap: 7px;
+}
+
+.project-readme dd > ul > li {
+    padding-left: 4px;
+}
+
+.project-readme dd > ul > li::marker {
+    color: var(--accent);
+}
+
+/* Habilidades em linha, separadas por ponto, em texto e não em etiqueta:
+   as etiquetas já são das tecnologias */
+.project-readme .readme-skills {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 0;
+    color: var(--text);
+}
+
+.project-readme .readme-skills > li {
+    padding: 0;
+}
+
+/* O ponto fica no fim do item: numa quebra de linha, nenhuma linha começa nele */
+.project-readme .readme-skills > li:not(:last-child)::after {
+    content: "·";
+    margin: 0 10px;
+    color: var(--accent);
+}
+
+/* O último bloco já tem respiro; a linha dos links fecha a ficha */
+.project-readme + .project-links {
+    margin-top: 0;
+}
+
 /* Terminal: fundo escuro constante nos dois temas */
 .terminal {
     background: #161616;
@@ -1621,7 +1715,7 @@ dialog::backdrop {
 
 .terminal .icon-btn:hover {
     background: #262626;
-    color: #ff7076;
+    color: #33adcc;
 }
 
 .terminal-body {
@@ -1643,7 +1737,7 @@ dialog::backdrop {
     align-items: center;
     gap: 10px;
     font-size: 14px;
-    color: #ff7076;
+    color: #33adcc;
 }
 
 .terminal-prompt {
@@ -1873,7 +1967,7 @@ dialog::backdrop {
 
     .certs-track {
         --gap: 28px;
-        --slide: calc((100% - var(--gap)) / 2);
+        --per-view: 2;
     }
 
     .section {
@@ -2304,6 +2398,15 @@ dialog::backdrop {
         font-size: 27px;
     }
 
+    .project-readme > div {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 16px 0;
+    }
+
+    .project-readme dt {
+        padding-top: 0;
+    }
+
     .dialog-bottom {
         font-size: 11px;
     }
@@ -2414,6 +2517,6 @@ dialog::backdrop {
     }
 
     em {
-        color: #9b2028;
+        color: #0a5f74;
     }
 }

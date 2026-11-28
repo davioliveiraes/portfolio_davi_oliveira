@@ -1,6 +1,6 @@
 """Filtros e tags do design system "Editorial".
 
-O vermelho de destaque marca termos técnicos dentro de textos que vêm do
+A cor de destaque (--accent) marca termos técnicos dentro de textos que vêm do
 banco ou das traduções. O texto é sempre escapado antes de receber a marcação,
 então nenhum conteúdo do admin vira HTML.
 """
@@ -15,7 +15,7 @@ from django.utils.translation import gettext as _
 
 register = template.Library()
 
-# Termos que o design aprovado pinta de vermelho (em PT e EN). Só a primeira
+# Termos que o design pinta com a cor de destaque (em PT e EN). Só a primeira
 # ocorrência de cada texto, com diferenciação de maiúsculas ("dados" corrido
 # no meio de uma frase não é destacado).
 ACCENT_TERMS = ("Python", "Dados", "Data", "IA", "AI", "SQL", "SOLID", "Software")

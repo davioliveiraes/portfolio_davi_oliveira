@@ -119,6 +119,32 @@ class TestProjectHelpers:
         project = Project.objects.get(title="Portfólio Pessoal")
         assert project.repo_name == "portfolio_davi_oliveira"
 
+    def test_every_project_has_a_bilingual_mini_readme(self):
+        for project in Project.objects.all():
+            for field in ("context", "problem", "solution", "skills"):
+                assert getattr(project, field), (project.title, field)
+                assert getattr(project, f"{field}_en"), (project.title, field)
+            assert len(project.solution_list) >= 3, project.title
+            assert len(project.skill_list) >= 3, project.title
+
+    def test_mini_readme_helpers_split_and_translate(self):
+        project = Project(
+            title="Teste",
+            context="  Contexto  ",
+            solution="Primeiro ponto\n\n  Segundo ponto \n",
+            solution_en="First point\nSecond point",
+            skills="APIs, , Testes ",
+        )
+        assert project.has_readme
+        assert project.context_i18n == "Contexto"
+        assert project.solution_list == ["Primeiro ponto", "Segundo ponto"]
+        assert project.skill_list == ["APIs", "Testes"]
+        with translation.override("en"):
+            assert project.solution_list == ["First point", "Second point"]
+            # Sem tradução, cai no português
+            assert project.skill_list == ["APIs", "Testes"]
+        assert not Project(title="Vazio", context="  \n").has_readme
+
     def test_project_descriptions_are_short_complete_previews(self):
         for project in Project.objects.all():
             assert project.description.endswith("."), project.title
@@ -328,6 +354,31 @@ class TestExperienceHelpers:
             migration.NEW_ROLE,
             migration.NEW_ROLE_EN,
         )
+
+    def test_project_readmes_are_reversible(self):
+        migration = import_module("apps.core.migrations.0035_seed_project_readmes")
+        editor = SimpleNamespace(connection=connection)
+
+        migration.clear_readmes(apps, editor)
+        assert not any(p.has_readme for p in Project.objects.all())
+
+        migration.apply_readmes(apps, editor)
+        assert all(p.has_readme for p in Project.objects.all())
+
+    def test_atalho_card_cites_current_test_count(self):
+        migration = import_module("apps.core.migrations.0036_atalho_test_count")
+        editor = SimpleNamespace(connection=connection)
+        project = Project.objects.get(github_url__endswith="atalho-prancheta")
+        assert project.description.endswith("e 280 testes.")
+        assert project.description_en.endswith("and 280 tests.")
+
+        migration.revert_count(apps, editor)
+        project.refresh_from_db()
+        assert project.description_en.endswith("and 272 tests.")
+
+        migration.apply_count(apps, editor)
+        project.refresh_from_db()
+        assert project.description.endswith("e 280 testes.")
 
     def test_current_role_period_is_open_and_remote(self):
         experience = Experience.objects.get(company="Apex Acelera")

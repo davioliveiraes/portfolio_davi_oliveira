@@ -9,7 +9,7 @@ from django.utils.translation import override
 
 import pytest
 
-from apps.core.models import Contact
+from apps.core.models import Contact, Project
 
 
 @pytest.mark.django_db
@@ -191,6 +191,44 @@ class TestCurriculoPage:
         assert f"{len(projects)} projetos" in html
         assert 'data-filter="all" aria-pressed="true"' in html
 
+    def test_every_project_modal_has_a_mini_readme(self, client: Client):
+        response = client.get(reverse("core:curriculo"))
+        html = response.content.decode()
+        for project in response.context["projects"]:
+            modal = html.split(f'<template id="tpl-projeto-{project.pk}">', 1)[1]
+            modal = modal.split("</template>", 1)[0]
+            assert '<dl class="project-readme">' in modal, project.title
+            for label in ("Contexto", "Problema", "Solução", "Habilidades"):
+                assert f'<dt class="eyebrow">{label}</dt>' in modal, project.title
+            assert project.solution_list[0] in modal
+            # O card fora do modal continua como antes, sem o mini README
+            card = html.split(f'id="projeto-{project.pk}"', 1)[1]
+            assert "project-readme" not in card.split("<template", 1)[0]
+
+    def test_mini_readme_hides_empty_blocks(self, client: Client):
+        project = Project.objects.get(title="Atalho Prancheta")
+        project.problem = project.skills = ""
+        project.save()
+        html = client.get(reverse("core:curriculo")).content.decode()
+        modal = html.split(f'<template id="tpl-projeto-{project.pk}">', 1)[1]
+        modal = modal.split("</template>", 1)[0]
+        assert '<dt class="eyebrow">Contexto</dt>' in modal
+        assert "Problema" not in modal
+        assert "readme-skills" not in modal
+
+        Project.objects.filter(pk=project.pk).update(context="", solution="")
+        html = client.get(reverse("core:curriculo")).content.decode()
+        modal = html.split(f'<template id="tpl-projeto-{project.pk}">', 1)[1]
+        assert "project-readme" not in modal.split("</template>", 1)[0]
+
+    def test_mini_readme_in_english(self, client: Client):
+        with override("en"):
+            html = client.get(reverse("core:curriculo")).content.decode()
+        for label in ("Context", "Problem", "Solution", "Skills"):
+            assert f'<dt class="eyebrow">{label}</dt>' in html
+        assert "The short code never changes" in html
+        assert "O código curto nunca muda" not in html
+
     def test_projects_experience_and_courses_are_drag_carousels(self, client):
         html = client.get(reverse("core:curriculo")).content.decode()
         # Projetos, experiência e cursos: um trilho rolável e focável cada,
@@ -318,15 +356,24 @@ class TestFavicon:
     @pytest.mark.parametrize("url_name", ["core:home", "core:curriculo"])
     def test_pages_link_the_brand_icon(self, client: Client, url_name):
         html = client.get(reverse(url_name)).content.decode()
-        assert (
-            '<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">'
-            in html
+        # Os ícones levam versão no endereço (?v=): navegadores guardam favicon
+        # por muito tempo e não veriam uma troca de cor sem ela
+        icons = re.findall(
+            r'<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"', html
         )
-        assert 'href="/static/images/favicon-32.png" type="image/png"' in html
-        assert (
-            '<link rel="apple-touch-icon" href="/static/images/apple-touch-icon.png">'
-            in html
-        )
+        assert [href.split("?")[0] for href in icons] == [
+            "/static/images/favicon-32.png",
+            "/static/images/favicon.svg",
+            "/static/images/apple-touch-icon.png",
+        ]
+        assert all("?v=" in href for href in icons)
+        assert 'type="image/svg+xml"' in html
+
+    def test_favicon_dot_uses_the_brand_blue(self, settings):
+        favicon = settings.STATICFILES_DIRS[0] / "images" / "favicon.svg"
+        svg = favicon.read_text(encoding="utf-8")
+        assert 'fill="#33adcc"' in svg
+        assert "#d32e34" not in svg
 
     @pytest.mark.parametrize("url_name", ["core:home", "core:curriculo"])
     def test_header_brand_shows_the_icon(self, client: Client, url_name):

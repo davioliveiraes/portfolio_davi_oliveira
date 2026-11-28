@@ -244,6 +244,10 @@
             const max = maxScroll();
             const scrollable = max > 2;
             root.classList.toggle('is-scrollable', scrollable);
+            // Tudo cabe (ex.: filtro com 2 projetos): o CSS tira a ponta do
+            // próximo e os slides voltam à largura cheia. Isso não muda o que
+            // rola: com --peek abaixo de 1, só a quantidade de slides decide.
+            root.classList.toggle('is-static', !scrollable);
             if (controls) controls.hidden = !scrollable;
             if (!scrollable) return;
 
@@ -722,5 +726,5 @@
     });
 
     // Dica para quem abre o DevTools
-    console.log('%c$ davi@portfolio:~  —  Ctrl + `', 'font-family: monospace; color: #ff7076;');
+    console.log('%c$ davi@portfolio:~  —  Ctrl + `', 'font-family: monospace; color: #33adcc;');
 })();

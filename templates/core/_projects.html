@@ -44,6 +44,7 @@
                     {% if project.tag_list %}
                     <ul class="tags" aria-label="{% trans 'Tecnologias' %}">{% for tag in project.tag_list %}<li>{{ tag }}</li>{% endfor %}</ul>
                     {% endif %}
+                    {% include "core/_project_readme.html" %}
                     {% include "core/_project_links.html" with modal=True %}
                 </div>
             </template>
