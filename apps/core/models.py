@@ -114,6 +114,19 @@ class Project(TranslatableMixin, models.Model):
         "Ideal 2:1 (920x460); outras proporções são cortadas pelo card. "
         "Vazio: o card usa a capa neutra (projeto sem interface).",
     )
+    # Galeria: só no modal. Substitui a capa ali; o card continua com a capa.
+    gallery = models.TextField(
+        _("Galeria"),
+        blank=True,
+        help_text="Telas extras para o modal, uma por linha: caminho em static/ | "
+        "legenda. Ex.: images/projects/apex-reports-login.webp | Tela de login. "
+        "Ideal 2:1 (1440x720). Vazio: o modal mostra só a capa.",
+    )
+    gallery_en = models.TextField(
+        _("Galeria (EN)"),
+        blank=True,
+        help_text="Mesmas linhas com a legenda em inglês. Vazio: usa a galeria PT.",
+    )
     # Mini README: só aparece no modal de detalhes, nunca no card. Cada bloco
     # vazio some do modal; sem nenhum, o modal fica como antes.
     context = models.TextField(
@@ -185,6 +198,16 @@ class Project(TranslatableMixin, models.Model):
         return [s.strip() for s in self.i18n("skills").split(",") if s.strip()]
 
     @property
+    def gallery_list(self):
+        """Telas da galeria do modal: [{"src": caminho em static/, "caption": ...}]."""
+        items = []
+        for line in self.i18n("gallery").splitlines():
+            src, _sep, caption = line.partition("|")
+            if src.strip():
+                items.append({"src": src.strip(), "caption": caption.strip()})
+        return items
+
+    @property
     def has_readme(self):
         """Há algum bloco do mini README preenchido para mostrar no modal."""
         return bool(
@@ -193,6 +216,11 @@ class Project(TranslatableMixin, models.Model):
             or self.solution_list
             or self.skill_list
         )
+
+    @property
+    def live_is_demo(self):
+        """O link no ar leva a uma demonstração (ex.: .../demo/), não ao produto."""
+        return "/demo" in self.live_url.lower()
 
     @property
     def repo_name(self):

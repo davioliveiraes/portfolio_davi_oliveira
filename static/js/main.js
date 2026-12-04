@@ -425,6 +425,27 @@
         button.addEventListener('click', () => openProject(button.dataset.project, button));
     });
 
+    // Galeria do modal: a miniatura escolhida vira a tela grande (e o link
+    // "tamanho real" acompanha). O conteúdo é recriado a cada abertura, por
+    // isso o clique é tratado no contêiner.
+    if (projectContent) {
+        projectContent.addEventListener('click', (event) => {
+            const thumb = event.target.closest('[data-gallery-thumb]');
+            if (!thumb) return;
+            const gallery = thumb.closest('[data-gallery]');
+            const image = $('[data-gallery-image]', gallery);
+            const link = $('[data-gallery-link]', gallery);
+            const caption = $('[data-gallery-caption]', gallery);
+            image.src = thumb.dataset.src;
+            image.alt = thumb.dataset.caption || image.alt;
+            if (link) link.href = thumb.dataset.src;
+            if (caption) caption.textContent = thumb.dataset.caption;
+            $$('[data-gallery-thumb]', gallery).forEach((other) => {
+                other.setAttribute('aria-pressed', String(other === thumb));
+            });
+        });
+    }
+
     // ---------- Terminal (visual: nunca executa nada de verdade) ----------
     const terminal = $('#terminal');
     const terminalOutput = $('#terminal-output');

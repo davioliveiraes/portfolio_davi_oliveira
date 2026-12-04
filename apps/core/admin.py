@@ -44,6 +44,14 @@ class ProjectAdmin(admin.ModelAdmin):
             },
         ),
         (
+            "Galeria (modal de detalhes)",
+            {
+                "description": "Telas mostradas ao abrir o projeto, no lugar da "
+                "capa. Uma por linha: caminho | legenda.",
+                "fields": (("gallery", "gallery_en"),),
+            },
+        ),
+        (
             "Mini README (modal de detalhes)",
             {
                 "description": "Aparece só ao abrir o projeto. Blocos vazios "

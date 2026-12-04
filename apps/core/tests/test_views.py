@@ -177,9 +177,26 @@ class TestCurriculoPage:
         apex = html.split("Apex Acelera | Reports</button></h3>", 1)[1]
         apex = apex.split("<template", 1)[0]
         assert "github.com/davioliveiraes/apex-reports" not in html
+        # Sem repositório, o único botão é o da demonstração pública
+        assert apex.count("<a href=") == 1
+        assert 'href="https://apexreports.davioliveira.tech/demo/"' in apex
+        assert "Ver demonstração" in apex
+        assert "Visitar site" not in apex
+        assert "Código" not in apex
+
+    def test_business_project_without_links_shows_text_only(self, client: Client):
+        Project.objects.filter(title="Apex Acelera | Reports").update(live_url="")
+        html = client.get(reverse("core:curriculo")).content.decode()
+        apex = html.split("Apex Acelera | Reports</button></h3>", 1)[1]
+        apex = apex.split("<template", 1)[0]
         # Sem repositório nem site: nenhum botão falso, só a indicação textual
         assert "<a href=" not in apex
         assert "Projeto empresarial" in apex
+
+    def test_demo_link_is_labelled_in_english(self, client: Client):
+        with override("en"):
+            html = client.get(reverse("core:curriculo")).content.decode()
+        assert "View demo" in html
 
     def test_projects_have_stable_anchors_filters_and_details(self, client: Client):
         response = client.get(reverse("core:curriculo"))
@@ -220,6 +237,31 @@ class TestCurriculoPage:
         html = client.get(reverse("core:curriculo")).content.decode()
         modal = html.split(f'<template id="tpl-projeto-{project.pk}">', 1)[1]
         assert "project-readme" not in modal.split("</template>", 1)[0]
+
+    def test_apex_modal_shows_gallery_and_card_keeps_cover(self, client: Client):
+        project = Project.objects.get(title="Apex Acelera | Reports")
+        html = client.get(reverse("core:curriculo")).content.decode()
+        card, modal = html.split(f'id="projeto-{project.pk}"', 1)[1].split(
+            f'<template id="tpl-projeto-{project.pk}">', 1
+        )
+        modal = modal.split("</template>", 1)[0]
+        assert "apex-reports.webp" in card
+        assert "project-gallery" not in card
+        # No modal, a galeria toma o lugar da capa
+        assert '<figure class="project-gallery" data-gallery>' in modal
+        assert "modal-project-media" not in modal
+        assert modal.count("data-gallery-thumb") == 4
+        assert 'aria-pressed="true"' in modal
+        assert "Tela 4 de 4: Login da equipe" in modal
+        assert "apex-reports-login.webp" in modal
+
+    def test_projects_without_gallery_keep_cover_in_modal(self, client: Client):
+        project = Project.objects.get(title="Atalho Prancheta")
+        html = client.get(reverse("core:curriculo")).content.decode()
+        modal = html.split(f'<template id="tpl-projeto-{project.pk}">', 1)[1]
+        modal = modal.split("</template>", 1)[0]
+        assert '<div class="modal-project-media">' in modal
+        assert "project-gallery" not in modal
 
     def test_mini_readme_in_english(self, client: Client):
         with override("en"):

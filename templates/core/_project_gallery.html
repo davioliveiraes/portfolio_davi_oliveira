@@ -1,0 +1,23 @@
+{% load static i18n %}
+{# Galeria do modal: a tela grande troca ao escolher uma miniatura (main.js). #}
+{% with first=project.gallery_list.0 %}
+<figure class="project-gallery" data-gallery>
+    <a class="gallery-main" href="{% static first.src %}" target="_blank" rel="noopener" data-gallery-link aria-label="{% trans 'Abrir imagem em tamanho real' %}">
+        <img src="{% static first.src %}" width="1440" height="720" loading="lazy" decoding="async" alt="{{ first.caption|default:project.title_i18n }}" data-gallery-image>
+    </a>
+    {% if project.gallery_list|length > 1 %}
+    <figcaption class="gallery-bar">
+        <span class="gallery-caption" data-gallery-caption aria-live="polite">{{ first.caption }}</span>
+        <span class="gallery-thumbs" role="group" aria-label="{% trans 'Telas do projeto' %}">
+            {% for item in project.gallery_list %}
+            <button type="button" class="gallery-thumb" data-gallery-thumb data-src="{% static item.src %}" data-caption="{{ item.caption }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}" aria-label="{% blocktrans with number=forloop.counter total=project.gallery_list|length %}Tela {{ number }} de {{ total }}{% endblocktrans %}{% if item.caption %}: {{ item.caption }}{% endif %}">
+                <img src="{% static item.src %}" width="96" height="48" loading="lazy" decoding="async" alt="">
+            </button>
+            {% endfor %}
+        </span>
+    </figcaption>
+    {% elif first.caption %}
+    <figcaption class="gallery-bar"><span class="gallery-caption">{{ first.caption }}</span></figcaption>
+    {% endif %}
+</figure>
+{% endwith %}

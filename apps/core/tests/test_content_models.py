@@ -109,6 +109,63 @@ class TestProjectHelpers:
         for path in Project.objects.exclude(image="").values_list("image", flat=True):
             assert (settings.BASE_DIR / "static" / path).exists()
 
+    def test_gallery_paths_point_to_static_files(self):
+        for project in Project.objects.exclude(gallery=""):
+            for language in ("pt-br", "en"):
+                with translation.override(language):
+                    for item in project.gallery_list:
+                        assert (settings.BASE_DIR / "static" / item["src"]).exists()
+
+    def test_apex_gallery_shows_dashboard_then_login(self):
+        project = Project.objects.get(title="Apex Acelera | Reports")
+        srcs = [item["src"] for item in project.gallery_list]
+        assert srcs == [
+            "images/projects/apex-reports-painel.webp",
+            "images/projects/apex-reports-geral.webp",
+            "images/projects/apex-reports-leitura.webp",
+            "images/projects/apex-reports-login.webp",
+        ]
+        assert all(item["caption"] for item in project.gallery_list)
+        # A tela com números deixa claro que eles são fictícios
+        assert "fictícios" in project.gallery_list[1]["caption"]
+        with translation.override("en"):
+            assert "fictional" in project.gallery_list[1]["caption"]
+            assert project.gallery_list[3]["caption"].startswith("Team login")
+
+    def test_apex_links_to_public_demo(self):
+        project = Project.objects.get(title="Apex Acelera | Reports")
+        assert project.live_url == "https://apexreports.davioliveira.tech/demo/"
+        assert project.live_is_demo
+        assert "demonstração pública" in project.context
+        assert not Project(live_url="https://ibeize.com.br").live_is_demo
+
+    def test_ibeize_gallery_shows_the_live_store(self):
+        project = Project.objects.get(live_url="https://ibeize.com.br")
+        names = [item["src"].rsplit("/", 1)[-1] for item in project.gallery_list]
+        assert names == [
+            "ibeize-home.webp",
+            "ibeize-vitrine.webp",
+            "ibeize-categoria.webp",
+            "ibeize-produto.webp",
+            "ibeize-mobile.webp",
+        ]
+        assert all(item["caption"] for item in project.gallery_list)
+        with translation.override("en"):
+            assert project.gallery_list[-1]["caption"].startswith("Mobile version")
+
+    def test_gallery_list_splits_paths_and_captions(self):
+        project = Project(
+            gallery="a.webp | Primeira\n\n  b.webp  \n | sem caminho",
+            gallery_en="a.webp | First",
+        )
+        assert project.gallery_list == [
+            {"src": "a.webp", "caption": "Primeira"},
+            {"src": "b.webp", "caption": ""},
+        ]
+        with translation.override("en"):
+            assert project.gallery_list == [{"src": "a.webp", "caption": "First"}]
+        assert Project().gallery_list == []
+
     def test_apex_uses_webp_preview_and_hides_private_repo(self):
         project = Project.objects.get(title="Apex Acelera | Reports")
         assert project.image == "images/projects/apex-reports.webp"
@@ -379,6 +436,51 @@ class TestExperienceHelpers:
         migration.apply_count(apps, editor)
         project.refresh_from_db()
         assert project.description.endswith("e 280 testes.")
+
+    def test_apex_gallery_and_copy_are_reversible(self):
+        migration = import_module(
+            "apps.core.migrations.0038_apex_reports_gallery_and_copy"
+        )
+        editor = SimpleNamespace(connection=connection)
+        project = Project.objects.get(title=migration.TITLE)
+        assert project.description == migration.NEW["description"]
+
+        migration.revert_copy(apps, editor)
+        project.refresh_from_db()
+        assert project.gallery_list == []
+        assert project.tags == "Django, PostgreSQL, WeasyPrint"
+
+        migration.apply_copy(apps, editor)
+        project.refresh_from_db()
+        assert len(project.gallery_list) == 2
+        assert "Cobrança Meta" in project.solution
+
+    def test_ibeize_gallery_is_reversible(self):
+        migration = import_module("apps.core.migrations.0040_ibeize_gallery")
+        editor = SimpleNamespace(connection=connection)
+
+        migration.clear_gallery(apps, editor)
+        project = Project.objects.get(live_url=migration.LIVE_URL)
+        assert project.gallery_list == []
+
+        migration.apply_gallery(apps, editor)
+        project.refresh_from_db()
+        assert len(project.gallery_list) == 5
+
+    def test_apex_demo_is_reversible(self):
+        migration = import_module("apps.core.migrations.0039_apex_reports_demo")
+        editor = SimpleNamespace(connection=connection)
+
+        migration.revert_demo(apps, editor)
+        project = Project.objects.get(title=migration.TITLE)
+        assert project.live_url == ""
+        assert len(project.gallery_list) == 2
+        assert "demonstração" not in project.context
+
+        migration.apply_demo(apps, editor)
+        project.refresh_from_db()
+        assert project.live_url == migration.DEMO_URL
+        assert len(project.gallery_list) == 4
 
     def test_current_role_period_is_open_and_remote(self):
         experience = Experience.objects.get(company="Apex Acelera")

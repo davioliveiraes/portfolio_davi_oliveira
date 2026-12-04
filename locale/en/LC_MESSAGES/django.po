@@ -1365,3 +1365,22 @@ msgstr "Solution"
 
 msgid "Solução (EN)"
 msgstr "Solution (EN)"
+
+msgid "Galeria"
+msgstr "Gallery"
+
+msgid "Galeria (EN)"
+msgstr "Gallery (EN)"
+
+msgid "Abrir imagem em tamanho real"
+msgstr "Open full-size image"
+
+msgid "Telas do projeto"
+msgstr "Project screens"
+
+#, python-format
+msgid "Tela %(number)s de %(total)s"
+msgstr "Screen %(number)s of %(total)s"
+
+msgid "Ver demonstração"
+msgstr "View demo"

@@ -36,7 +36,11 @@
             </div>
             {# Conteúdo do modal de detalhes, renderizado e escapado pelo Django #}
             <template id="tpl-projeto-{{ project.pk }}">
+                {% if project.gallery_list %}
+                {% include "core/_project_gallery.html" %}
+                {% else %}
                 <div class="modal-project-media">{% include "core/_project_media.html" %}</div>
+                {% endif %}
                 <div class="modal-project-body">
                     <p class="eyebrow">{{ project.get_category_display }}</p>
                     <h2 id="project-dialog-title">{{ project.title_i18n|accent }}</h2>
