@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<!--
+  Fonte do currículo publicado em static/docs/curriculo.pdf.
+  Para regenerar o PDF (A4, uma página), a partir da raiz do projeto:
+
+  "C:/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu \
+    --no-pdf-header-footer --print-to-pdf="static/docs/curriculo.pdf" \
+    "file:///C:/Users/Davil/portfolio_davi_oliveira/docs/curriculo/curriculo.html"
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Davi de Lima Oliveira - Currículo</title>
+<meta name="author" content="Davi de Lima Oliveira">
+<style>
+    /* Estilo do currículo original (Carlito/Calibri, azul-marinho, títulos
+       espaçados com filete), um pouco mais arejado para ocupar a página. */
+    @page { size: A4; margin: 14mm 15mm 13mm; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    :root { --ink: #1a1a1a; --navy: #1f3b66; --muted: #6e6e6e; --rule: #cfcfcf; }
+    body {
+        font-family: Carlito, Calibri, sans-serif;
+        font-size: 8.6pt;
+        line-height: 1.33;
+        color: var(--ink);
+    }
+    p { margin: 0; }
+
+    header { padding-bottom: 7pt; border-bottom: 0.6pt solid var(--rule); margin-bottom: 9pt; }
+    header h1 { font-size: 17.5pt; line-height: 1.1; margin: 0 0 3pt; color: #111; }
+    header .title { color: var(--navy); font-weight: 700; font-size: 9.6pt; margin-bottom: 2pt; }
+    header .contact { color: var(--muted); font-size: 8.3pt; line-height: 1.35; }
+
+    .summary { margin-bottom: 2pt; }
+
+    h2 {
+        font-size: 8.3pt;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--navy);
+        margin: 10pt 0 4.5pt;
+        padding-bottom: 2.5pt;
+        border-bottom: 1pt solid var(--navy);
+    }
+
+    .label { color: var(--navy); font-weight: 700; margin-right: 5pt; }
+    .lines p { margin-bottom: 2pt; }
+    .lines p:last-child { margin-bottom: 0; }
+
+    .job { margin-bottom: 5pt; }
+    .job:last-child { margin-bottom: 0; }
+    .job-head, .edu { display: flex; justify-content: space-between; gap: 12pt; }
+    .job-head strong, .edu strong { color: #111; }
+    .org, .when { color: var(--muted); }
+    .org { margin-left: 4pt; }
+    .when { white-space: nowrap; }
+    .job ul { list-style: none; margin: 1pt 0 0; padding: 0; }
+    /* O travessão fica no fluxo do texto (sem position) para que leitores
+       de PDF e ATS extraiam cada marcador junto da sua linha. */
+    .job li { padding-left: 11pt; text-indent: -9pt; }
+    .job li::before { content: "–\2002"; }
+
+    .projects p { margin-bottom: 2pt; }
+    .projects strong { color: #111; margin-right: 5pt; }
+    .stack { color: var(--navy); }
+
+    .edu { margin-bottom: 1.5pt; }
+
+    .languages { display: flex; gap: 22pt; }
+</style>
+</head>
+<body>
+<header>
+    <h1>Davi de Lima Oliveira</h1>
+    <p class="title">Engenheiro de Software | Dados &amp; IA</p>
+    <p class="contact">davioliveira.tech | linkedin.com/in/davioliveiraes | github.com/davioliveiraes | davioliveiraes7@gmail.com</p>
+    <p class="contact">Morada Nova, Ceará · Remoto / Híbrido · Disponibilidade imediata</p>
+</header>
+
+<p class="summary">Foco em backend, dados e IA aplicados ao negócio: desenvolvo APIs e sistemas em Python, transformo dados dispersos em indicadores para a tomada de decisão e integro LLMs a produtos em produção. A vivência em e-commerce, marketing digital e rotinas administrativas me ajuda a entender o negócio por trás de cada demanda e a acompanhar cada projeto da ideia à produção.</p>
+
+<h2>Competências</h2>
+<div class="lines">
+    <p><span class="label">Python Backend</span> FastAPI, Django, DRF e Django Ninja · REST/OpenAPI · JWT/OAuth2 · ORMs · asyncio · Redis/Celery · Clean Architecture/SOLID · Pytest/TDD</p>
+    <p><span class="label">Python para Dados</span> pandas e NumPy · scikit-learn · ETL/ELT · Apache Airflow · Ingestão de dados via APIs</p>
+    <p><span class="label">Plataformas e SQL</span> SQL avançado · PostgreSQL (PL/pgSQL, triggers) · MongoDB · Databricks · Modelagem relacional/dimensional · Data warehouse · Qualidade de dados</p>
+    <p><span class="label">BI e Análise</span> Excel · Power BI · Dashboards e relatórios gerenciais · KPIs, CAC, ROAS e funil de vendas</p>
+    <p><span class="label">IA Aplicada</span> LLMs via API (Claude, OpenAI, Gemini) · RAG/pgvector · Agentes de IA · Extração de documentos</p>
+    <p><span class="label">Infraestrutura</span> Docker/Compose · Linux · Nginx e Gunicorn · GitHub Actions · Git/GitFlow · Deploy em VPS</p>
+    <p><span class="label">Administrativo</span> Emissão e conferência de NF-e · Rotinas fiscais e tributárias · Controle de documentos e planilhas</p>
+</div>
+
+<h2>Experiência profissional</h2>
+<div class="job">
+    <div class="job-head"><span><strong>Gestor de Dados e Tráfego Pago</strong><span class="org">Apex Acelera · Autônomo</span></span><span class="when">ago 2026 – atual | Remoto</span></div>
+    <ul>
+        <li>Estruturação e gestão de campanhas de tráfego pago, com acompanhamento de CAC, ROAS e otimização contínua de criativos</li>
+        <li>Consolidação de dados dispersos em indicadores de decisão, com acompanhamento de métricas do funil de vendas</li>
+        <li>Pipelines de dados e relatórios em Python integrando APIs externas</li>
+    </ul>
+</div>
+<div class="job">
+    <div class="job-head"><span><strong>Analista de E-commerce</strong><span class="org">iBeize · Tempo integral</span></span><span class="when">fev – jul 2026 | Morada Nova, CE</span></div>
+    <ul>
+        <li>Análise de resultados, experimentação e otimizações contínuas da loja NuvemShop</li>
+        <li>Customização do storefront via CSS/HTML/JS/GoTemplate avançado e integração com ERP GestãoClick</li>
+        <li>Configuração de DNS, integração com Melhor Envio e alinhamento de SKUs com estoque</li>
+        <li>Suporte em ações comerciais e integração com operação logística</li>
+    </ul>
+</div>
+<div class="job">
+    <div class="job-head"><span><strong>Assistente Administrativo</strong><span class="org">Hiper Morada Nova · Tempo integral</span></span><span class="when">abr 2022 – abr 2025 | Morada Nova, CE</span></div>
+    <ul>
+        <li>Gerenciei o ciclo de NF-e via SysPDV, com conferência tributária e conformidade fiscal diária</li>
+        <li>Desenvolvi dashboards e relatórios automatizados em Excel, transformando dados brutos em insights de negócio</li>
+    </ul>
+</div>
+<div class="job">
+    <div class="job-head"><span><strong>Jovem Aprendiz</strong><span class="org">Hiper Morada Nova · Aprendiz</span></span><span class="when">abr 2021 – abr 2022 | Morada Nova, CE</span></div>
+    <ul>
+        <li>Organizei boletos e processos administrativos e ofereci suporte técnico básico</li>
+    </ul>
+</div>
+<div class="job">
+    <div class="job-head"><span><strong>Jovem Aprendiz</strong><span class="org">Betânia Lácteos · Aprendiz</span></span><span class="when">fev 2020 – mar 2021 | Morada Nova, CE</span></div>
+    <ul>
+        <li>Organizei documentação fiscal e planilhas administrativas, aprimorando o controle de dados</li>
+    </ul>
+</div>
+<div class="job">
+    <div class="job-head"><span><strong>Estagiário de TI</strong><span class="org">Prisma Informática · Estágio</span></span><span class="when">ago 2017 – dez 2017 | Morada Nova, CE</span></div>
+    <ul>
+        <li>Ofereci suporte técnico e atendimento a clientes e tive o primeiro contato com desenvolvimento web</li>
+    </ul>
+</div>
+
+<h2>Projetos selecionados</h2>
+<div class="projects">
+    <p><strong>Apex Reports</strong> Relatórios PDF do Meta Ads com KPIs em Python, IA na redação e quase 2 mil testes · <span class="stack">Django, React, PostgreSQL, OpenAI</span></p>
+    <p><strong>Atalho Prancheta</strong> Encurtador de links com destino editável, QR Code, métricas de cliques e 280 testes · <span class="stack">Django, DRF, PostgreSQL, Redis</span></p>
+    <p><strong>E-commerce iBeize</strong> Storefront customizado com integração contínua de catálogo e pedidos ao ERP · <span class="stack">NuvemShop, GoTemplate, GestãoClick</span></p>
+</div>
+
+<h2>Formação</h2>
+<div class="edu"><strong>Bacharelado em Engenharia de Software</strong><span class="when">UNOPAR · 2022 – 2025</span></div>
+<div class="edu"><strong>Sistemas de Informação</strong><span class="when">UFC · 2018 – 2019 (incompleto)</span></div>
+<div class="edu"><strong>Técnico em Informática</strong><span class="when">EEEP Osmira Eduardo de Castro · 2015 – 2017</span></div>
+
+<h2>Certificações</h2>
+<div class="lines">
+    <p><span class="label">Rocketseat</span> Arquitetura e MVC · SOLID e Testes · JWT e Segurança · Python · NoSQL com MongoDB · Flask · Build &amp; Automate com IA</p>
+    <p><span class="label">PyCodeBR</span> Logic Master: lógica de programação e algoritmos com Python</p>
+</div>
+
+<h2>Idiomas</h2>
+<div class="languages">
+    <p><span class="label">Português</span> Nativo</p>
+    <p><span class="label">Inglês</span> A2 (leitura técnica)</p>
+</div>
+</body>
+</html>
