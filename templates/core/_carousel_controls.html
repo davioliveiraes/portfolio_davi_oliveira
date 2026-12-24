@@ -1,7 +1,6 @@
 {% load i18n %}
-{# Controles do carrossel: o JS mostra e preenche só quando há o que rolar. Sem JS, o trilho rola nativamente (toque, trackpad e barra de rolagem). #}
+{# Setas e contador do carrossel, ao lado do título. O JS mostra e preenche só quando há o que rolar. Sem JS, o trilho rola nativamente. #}
 <div class="carousel-controls" hidden>
-    <div class="carousel-progress" aria-hidden="true"><span></span></div>
     <span class="carousel-count" aria-hidden="true"></span>
     <div class="carousel-buttons">
         <button type="button" class="carousel-btn" data-carousel-prev aria-label="{% trans 'Anterior' %}">

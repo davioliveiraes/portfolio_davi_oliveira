@@ -1,6 +1,11 @@
+import mimetypes
 from pathlib import Path
 
 from decouple import Csv, config
+
+# O Python 3.12 não conhece .webp no Windows: sem isto, o runserver manda a imagem
+# sem tipo e o navegador baixa o arquivo em vez de mostrar.
+mimetypes.add_type("image/webp", ".webp")
 
 # Build paths inside the project
 BASE_DIR = Path(__file__).resolve().parent.parent

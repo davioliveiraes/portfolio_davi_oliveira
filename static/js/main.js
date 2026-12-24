@@ -150,7 +150,7 @@
 
     // ---------- Diálogos ----------
     // Um diálogo por vez. Quem abre um diálogo a partir de outro (paleta →
-    // projeto/terminal) herda o retorno de foco do primeiro, que é um controle
+    // terminal) herda o retorno de foco do primeiro, que é um controle
     // visível da página, e não um item da paleta que já não existe.
     const returnTargets = new WeakMap();
     let handingOff = false;
@@ -194,11 +194,15 @@
         $$('.dialog-close', dialog).forEach((button) => button.addEventListener('click', () => dialog.close()));
     });
 
-    // ---------- Carrosséis de arrastar (projetos, experiência e cursos) ----------
+    // ---------- Carrossel de arrastar (Soluções, em Projetos) ----------
     // O trilho é uma rolagem horizontal de verdade com scroll-snap: toque e
     // trackpad funcionam nativamente. Aqui entram o arrasto com mouse, as setas,
     // o teclado (← →), a barra de progresso e o contador.
-    const carousels = new WeakMap();
+    // Com [data-carousel-pin], no desktop, o palco fica fixo e a rolagem para
+    // baixo passa os cards. Nesse modo a posição da página manda no trilho:
+    // setas, arrasto, teclado e foco rolam a página, e o trilho acompanha.
+    const PIN_RATIO = 0.8; // px de página por px de trilho
+    const pinQuery = window.matchMedia('(min-width: 981px) and (hover: hover) and (pointer: fine)');
     const pad = (number) => String(number).padStart(2, '0');
 
     function initCarousel(root) {
@@ -209,8 +213,12 @@
         const nextButton = $('[data-carousel-next]', root);
         const progress = $('.carousel-progress span', root);
         const counter = $('.carousel-count', root);
+        const progressBar = $('.carousel-progress', root);
+        const stage = root.hasAttribute('data-carousel-pin') ? $('.carousel-stage', root) : null;
+        let pin = null; // { top, travel } enquanto o palco está fixo
+        let ownLeft = 0; // última posição do trilho escrita pela página
 
-        const slides = () => Array.from(track.children).filter((slide) => !slide.hidden);
+        const slides = () => Array.from(track.children);
         const maxScroll = () => Math.max(0, track.scrollWidth - track.clientWidth);
         const gapSize = () => parseFloat(getComputedStyle(track).columnGap) || 0;
 
@@ -244,11 +252,12 @@
             const max = maxScroll();
             const scrollable = max > 2;
             root.classList.toggle('is-scrollable', scrollable);
-            // Tudo cabe (ex.: filtro com 2 projetos): o CSS tira a ponta do
+            // Tudo cabe (ex.: só dois projetos): o CSS tira a ponta do
             // próximo e os slides voltam à largura cheia. Isso não muda o que
             // rola: com --peek abaixo de 1, só a quantidade de slides decide.
             root.classList.toggle('is-static', !scrollable);
             if (controls) controls.hidden = !scrollable;
+            if (progressBar) progressBar.hidden = !scrollable;
             if (!scrollable) return;
 
             const x = track.scrollLeft;
@@ -272,7 +281,46 @@
             const list = positions();
             if (!list.length) return;
             const target = list[Math.max(0, Math.min(list.length - 1, index))];
-            track.scrollTo({ left: target, behavior });
+            if (pin) window.scrollTo({ top: pageTopFor(target), behavior });
+            else track.scrollTo({ left: target, behavior });
+        }
+
+        // Rolagem da página em que o trilho fica na posição x
+        const pageTopFor = (x) => root.getBoundingClientRect().top + window.scrollY - pin.top
+            + (x / (maxScroll() || 1)) * pin.travel;
+
+        // Página → trilho
+        function followPage() {
+            if (!pin) return;
+            const done = Math.max(0, Math.min(1, (pin.top - root.getBoundingClientRect().top) / pin.travel));
+            track.scrollLeft = done * maxScroll();
+            ownLeft = track.scrollLeft;
+        }
+
+        // Liga ou desliga o palco fixo conforme a tela. Só fixa quando o palco
+        // inteiro cabe abaixo do cabeçalho; senão, fica o carrossel comum.
+        function layoutPin() {
+            if (!stage) return;
+            const wasPinned = Boolean(pin);
+            pin = null;
+            const allowed = pinQuery.matches && !reducedMotion.matches && maxScroll() > 2;
+            root.classList.toggle('is-pinned', allowed);
+            if (allowed) {
+                const header = $('.header');
+                const headerHeight = header ? header.offsetHeight : 0;
+                const free = window.innerHeight - headerHeight - stage.offsetHeight;
+                if (free >= 16) {
+                    const travel = Math.round(maxScroll() * PIN_RATIO);
+                    pin = { top: Math.round(headerHeight + free / 2), travel };
+                    root.style.setProperty('--pin-top', pin.top + 'px');
+                    root.style.setProperty('--pin-length', stage.offsetHeight + travel + 'px');
+                    followPage();
+                } else {
+                    root.classList.remove('is-pinned');
+                }
+            }
+            if (wasPinned && !pin) track.scrollLeft = ownLeft;
+            update();
         }
 
         // As setas avançam uma "página": todos os slides inteiros à vista
@@ -298,7 +346,9 @@
 
         track.addEventListener('pointerdown', (event) => {
             if (event.pointerType !== 'mouse' || event.button !== 0 || maxScroll() <= 2) return;
-            drag = { id: event.pointerId, startX: event.clientX, startLeft: track.scrollLeft, moved: false };
+            drag = {
+                id: event.pointerId, startX: event.clientX, startLeft: track.scrollLeft, startY: 0, moved: false,
+            };
         });
 
         track.addEventListener('pointermove', (event) => {
@@ -307,11 +357,26 @@
             if (!drag.moved) {
                 if (Math.abs(dx) < 6) return;
                 drag.moved = true;
+                // Fora do trecho fixo, o arrasto primeiro leva a página até ele
+                if (pin) drag.startY = pageTopFor(drag.startLeft);
                 track.setPointerCapture(event.pointerId);
                 track.classList.add('is-dragging');
             }
-            track.scrollLeft = drag.startLeft - dx;
+            if (pin) {
+                const from = pageTopFor(0);
+                const top = Math.max(from, Math.min(from + pin.travel, drag.startY - dx * (pin.travel / maxScroll())));
+                window.scrollTo({ top, behavior: 'instant' });
+            } else {
+                track.scrollLeft = drag.startLeft - dx;
+            }
         });
+
+        // Gesto horizontal no trackpad: no palco fixo, também rola a página
+        track.addEventListener('wheel', (event) => {
+            if (!pin || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+            event.preventDefault();
+            window.scrollBy({ top: event.deltaX * PIN_RATIO, behavior: 'instant' });
+        }, { passive: false });
 
         function endDrag(event) {
             if (!drag || event.pointerId !== drag.id) return;
@@ -355,96 +420,206 @@
             ticking = true;
             requestAnimationFrame(() => {
                 ticking = false;
+                // O navegador moveu o trilho sozinho (Tab, busca na página ou
+                // #projeto-<id>): a página vai para a posição equivalente
+                if (pin && Math.abs(track.scrollLeft - ownLeft) > 2) {
+                    ownLeft = track.scrollLeft;
+                    window.scrollTo({ top: pageTopFor(ownLeft), behavior: 'instant' });
+                }
                 update();
             });
         }, { passive: true });
-        if ('ResizeObserver' in window) new ResizeObserver(update).observe(track);
-        else window.addEventListener('resize', update);
-        window.addEventListener('load', update);
-        update();
 
-        carousels.set(root, {
-            update,
-            reset() {
-                track.scrollTo({ left: 0, behavior: 'auto' });
-                update();
-            },
-        });
+        if (stage) {
+            window.addEventListener('scroll', followPage, { passive: true });
+            window.addEventListener('resize', layoutPin);
+            pinQuery.addEventListener('change', layoutPin);
+            reducedMotion.addEventListener('change', layoutPin);
+        }
+        // Link direto para um card (#projeto-<id>): com o palco fixo, o salto
+        // do navegador não alcança os cards fora da vista
+        function goToHashCard() {
+            const index = location.hash ? slides().findIndex((slide) => '#' + slide.id === location.hash) : -1;
+            if (pin && index !== -1) scrollToIndex(index, 'instant');
+        }
+
+        const refresh = stage ? layoutPin : update;
+        if ('ResizeObserver' in window) new ResizeObserver(refresh).observe(track);
+        else window.addEventListener('resize', refresh);
+        window.addEventListener('load', refresh);
+        refresh();
+        if (stage) {
+            window.addEventListener('hashchange', goToHashCard);
+            window.addEventListener('load', () => requestAnimationFrame(goToHashCard));
+        }
     }
 
     $$('[data-carousel]').forEach(initCarousel);
 
-    // ---------- Projetos: filtros, contagem e detalhes ----------
-    const filterButtons = $$('#projectFilters [data-filter]');
-    const projectCards = $$('.project');
-    const projectCount = $('#projectCount');
-    const projectsEmpty = $('#projectsEmpty');
-
-    filterButtons.forEach((button) => {
-        button.addEventListener('click', () => {
-            const filter = button.dataset.filter;
-            let visible = 0;
-            filterButtons.forEach((other) => {
-                const active = other === button;
-                other.classList.toggle('active', active);
-                other.setAttribute('aria-pressed', String(active));
+    // ---------- Linha do tempo (experiência) ----------
+    // A linha se preenche até a altura de leitura (65% da tela). Sem JS ou com
+    // animações reduzidas, ela fica neutra.
+    const timeline = $('[data-timeline]');
+    if (timeline && !reducedMotion.matches) {
+        const items = $$('.experience', timeline);
+        let waiting = false;
+        const fill = () => {
+            waiting = false;
+            const box = timeline.getBoundingClientRect();
+            const reading = window.innerHeight * 0.65;
+            const done = Math.max(0, Math.min(1, (reading - box.top) / box.height));
+            timeline.style.setProperty('--progress', done.toFixed(4));
+            items.forEach((item) => {
+                item.classList.toggle('is-reached', item.getBoundingClientRect().top + 12 <= reading);
             });
-            projectCards.forEach((card) => {
-                const show = filter === 'all' || card.dataset.category === filter;
-                card.hidden = !show;
-                if (show) visible += 1;
+        };
+        const requestFill = () => {
+            if (waiting) return;
+            waiting = true;
+            requestAnimationFrame(fill);
+        };
+        window.addEventListener('scroll', requestFill, { passive: true });
+        window.addEventListener('resize', requestFill);
+        fill();
+    }
+
+    // ---------- Entrada das seções ----------
+    // Cada bloco abaixo da dobra surge uma única vez, ao entrar na tela. Os que
+    // entram juntos (cards de uma grade) vêm em sequência curta. O que já está
+    // à vista ao abrir a página não é escondido.
+    const REVEAL = [
+        '.about-note > *', '.section-heading > *', '.group-heading', '.projects-track', '.studies-grid > .project',
+        '.skills-grid > .skill', '.experience > div', '.education-grid > .education', '.cert-heading',
+        '.certs-grid > .cert', '.contact-section > *', '.project-sheet > section',
+    ].join(',');
+    if ('IntersectionObserver' in window && !reducedMotion.matches) {
+        const reveal = new IntersectionObserver((entries) => {
+            let order = 0;
+            entries.forEach((entry) => {
+                // Quem já ficou para trás (link com âncora) aparece direto
+                const passed = entry.boundingClientRect.bottom < 0;
+                if (!entry.isIntersecting && !passed) return;
+                if (!passed) {
+                    entry.target.style.setProperty('--reveal-delay', Math.min(order, 5) * 0.06 + 's');
+                    order += 1;
+                }
+                entry.target.classList.add('is-in');
+                reveal.unobserve(entry.target);
             });
-            if (projectCount) {
-                projectCount.textContent = visible + ' ' + (visible === 1 ? t('projectOne', 'projeto') : t('projectMany', 'projetos'));
-            }
-            if (projectsEmpty) projectsEmpty.hidden = visible > 0;
-            // O carrossel volta ao início e recalcula setas, progresso e contador
-            const projectsCarousel = projectCards[0] && projectCards[0].closest('[data-carousel]');
-            const api = projectsCarousel && carousels.get(projectsCarousel);
-            if (api) api.reset();
-        });
-    });
+        }, { rootMargin: '0px 0px -8% 0px' });
+        $$(REVEAL)
+            .filter((element) => element.getBoundingClientRect().top > window.innerHeight)
+            .forEach((element) => {
+                element.classList.add('reveal');
+                reveal.observe(element);
+            });
+    }
 
-    const projectDialog = $('#project-dialog');
-    const projectContent = $('#project-dialog-content');
+    // ---------- Transição do card para a página do projeto ----------
+    // O navegador anima a troca de página (@view-transition, no CSS). Aqui só o
+    // card de destino, ou o de origem na volta, recebe o nome que a capa do
+    // projeto já tem: a imagem cresce de um para o outro.
+    function nameCover(event, url) {
+        const covers = $$('.project-image');
+        covers.forEach((cover) => { cover.style.viewTransitionName = ''; });
+        if (!event.viewTransition || !url) return;
+        const path = new URL(url, window.location.href).pathname;
+        const cover = covers.find((link) => link.pathname === path);
+        if (!cover) return;
+        cover.style.viewTransitionName = 'project-cover';
+        const clear = () => { cover.style.viewTransitionName = ''; };
+        event.viewTransition.finished.then(clear, clear);
+    }
+    window.addEventListener('pageswap', (event) => nameCover(event, event.activation?.entry?.url));
+    window.addEventListener('pagereveal', (event) => nameCover(event, window.navigation?.activation?.from?.url));
 
-    function openProject(id, opener) {
-        const template = document.getElementById('tpl-' + id);
-        if (!projectDialog || !projectContent || !template) {
-            // Fora do currículo (ex.: busca no hub): vai até o card do projeto
-            window.location.href = resumeUrl + '#' + id;
+    // ---------- Galeria da página do projeto ----------
+    // A miniatura escolhida vira a tela grande; o clique na tela grande amplia
+    // na própria página, com setas (← →) entre as telas. Sem JS, ou com
+    // Ctrl/⌘/Shift + clique, os links abrem a imagem.
+    // Troca a imagem com fusão: a anterior fica por cima até a nova carregar
+    function swapImage(image, src) {
+        const box = image.parentElement;
+        $$('.swap-old', box).forEach((old) => old.remove());
+        const visible = image.getClientRects().length > 0;
+        if (reducedMotion.matches || !visible || !image.complete || image.src === src) {
+            image.src = src;
             return;
         }
-        projectContent.replaceChildren(template.content.cloneNode(true));
-        $$('img', projectContent).forEach((image) => { image.loading = 'eager'; });
-        openDialog(projectDialog, opener);
-        projectDialog.scrollTop = 0;
+        const old = new Image();
+        old.src = image.src;
+        old.alt = '';
+        old.className = 'swap-old';
+        Object.assign(old.style, {
+            left: image.offsetLeft + 'px',
+            top: image.offsetTop + 'px',
+            width: image.offsetWidth + 'px',
+            height: image.offsetHeight + 'px',
+        });
+        box.append(old);
+        image.src = src;
+        const fade = () => {
+            if (!old.isConnected) return;
+            const remove = () => old.remove();
+            old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' })
+                .finished.then(remove, remove);
+        };
+        image.decode().then(fade, fade);
     }
 
-    $$('[data-project]').forEach((button) => {
-        button.addEventListener('click', () => openProject(button.dataset.project, button));
-    });
+    $$('[data-gallery]').forEach((gallery) => {
+        const image = $('[data-gallery-image]', gallery);
+        const link = $('[data-gallery-link]', gallery);
+        const caption = $('[data-gallery-caption]', gallery);
+        const thumbs = $$('[data-gallery-thumb]', gallery);
+        const lightbox = $('[data-lightbox]', gallery);
+        const view = $('.lightbox-view', lightbox);
+        const large = $('[data-lightbox-image]', lightbox);
+        const largeCaption = $('[data-lightbox-caption]', lightbox);
+        const count = $('[data-lightbox-count]', lightbox);
+        const newTab = (event) => event.ctrlKey || event.metaKey || event.shiftKey;
+        let current = 0;
 
-    // Galeria do modal: a miniatura escolhida vira a tela grande (e o link
-    // "tamanho real" acompanha). O conteúdo é recriado a cada abertura, por
-    // isso o clique é tratado no contêiner.
-    if (projectContent) {
-        projectContent.addEventListener('click', (event) => {
-            const thumb = event.target.closest('[data-gallery-thumb]');
-            if (!thumb) return;
-            const gallery = thumb.closest('[data-gallery]');
-            const image = $('[data-gallery-image]', gallery);
-            const link = $('[data-gallery-link]', gallery);
-            const caption = $('[data-gallery-caption]', gallery);
-            image.src = thumb.dataset.src;
-            image.alt = thumb.dataset.caption || image.alt;
-            if (link) link.href = thumb.dataset.src;
-            if (caption) caption.textContent = thumb.dataset.caption;
-            $$('[data-gallery-thumb]', gallery).forEach((other) => {
-                other.setAttribute('aria-pressed', String(other === thumb));
+        function select(index) {
+            current = (index + thumbs.length) % thumbs.length;
+            const thumb = thumbs[current];
+            const text = thumb.dataset.caption;
+            [image, large].forEach((element) => {
+                swapImage(element, thumb.href);
+                element.alt = text || element.alt;
+            });
+            link.href = thumb.href;
+            [caption, largeCaption].forEach((element) => {
+                if (element) element.textContent = text;
+            });
+            if (count) count.textContent = `${current + 1} / ${thumbs.length}`;
+            view.scrollLeft = 0;
+            thumbs.forEach((other) => other.removeAttribute('aria-current'));
+            thumb.setAttribute('aria-current', 'true');
+        }
+
+        thumbs.forEach((thumb, index) => {
+            thumb.addEventListener('click', (event) => {
+                if (newTab(event)) return;
+                event.preventDefault();
+                select(index);
             });
         });
-    }
+        link.addEventListener('click', (event) => {
+            if (newTab(event)) return;
+            event.preventDefault();
+            openDialog(lightbox, link);
+        });
+        $$('[data-lightbox-step]', lightbox).forEach((button) => {
+            button.addEventListener('click', () => select(current + Number(button.dataset.lightboxStep)));
+        });
+        lightbox.addEventListener('keydown', (event) => {
+            const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+            if (!step || thumbs.length < 2) return;
+            event.preventDefault();
+            select(current + step);
+        });
+    });
 
     // ---------- Terminal (visual: nunca executa nada de verdade) ----------
     const terminal = $('#terminal');
@@ -625,8 +800,7 @@
         ...paletteProjects.map((project) => ({
             label: project.title,
             hint: t('project', 'Projeto'),
-            opensDialog: true,
-            run: () => openProject(project.id),
+            run: () => { window.location.href = project.url; },
         })),
     ];
 

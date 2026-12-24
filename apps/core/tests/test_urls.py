@@ -19,6 +19,11 @@ class TestURLs:
     def test_projetos_url(self):
         assert resolve("/projetos/").view_name == "core:projetos"
 
+    def test_projeto_url(self):
+        match = resolve("/projetos/apex-reports/")
+        assert match.view_name == "core:projeto"
+        assert match.kwargs == {"slug": "apex-reports"}
+
     def test_experiencias_url(self):
         assert resolve("/experiencias/").view_name == "core:experiencias"
 

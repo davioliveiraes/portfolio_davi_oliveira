@@ -3,10 +3,12 @@ from django.conf.urls.i18n import i18n_patterns
 from django.contrib import admin
 from django.urls import include, path
 
-from apps.core.sitemaps import StaticViewSitemap
+from apps.core.sitemaps import ProjectSitemap, StaticViewSitemap
 from apps.core.views import robots_txt, sitemap_view
 
-sitemaps = {"static": StaticViewSitemap}
+handler404 = "apps.core.views.page_not_found"
+
+sitemaps = {"static": StaticViewSitemap, "projects": ProjectSitemap}
 
 urlpatterns = [
     path("admin/", admin.site.urls),

@@ -1,4 +1,6 @@
+from django.conf import settings
 from django.urls import reverse
+from django.utils.translation import override
 
 import pytest
 
@@ -26,14 +28,24 @@ class TestHubLinks:
         assert urls == [
             curriculo,
             f"{curriculo}#projetos",
-            "/static/docs/curriculo.pdf",
+            "/static/docs/davi-oliveira.pdf",
             f"{curriculo}#contatos",
         ]
         assert len(urls) == len(set(urls))
 
     def test_resume_button_downloads_the_official_pdf(self):
         pdf = next(link for link in get_hub_links() if link.icon == "download")
-        assert pdf.download == RESUME_DOWNLOAD_NAME == "davi-oliveira-profile.pdf"
+        assert pdf.download == RESUME_DOWNLOAD_NAME == "davi-oliveira.pdf"
+
+    def test_resume_pdf_follows_the_language(self):
+        for language, name in (
+            ("pt-br", "davi-oliveira.pdf"),
+            ("en", "en/davi-oliveira.pdf"),
+        ):
+            with override(language):
+                pdf = next(link for link in get_hub_links() if link.icon == "download")
+            assert pdf.url == f"/static/docs/{name}"
+            assert (settings.BASE_DIR / "static" / "docs" / name).exists()
 
     def test_social_links_are_external_and_unique(self):
         social = get_social_links()

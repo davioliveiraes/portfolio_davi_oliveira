@@ -1,4 +1,4 @@
-{% load static i18n %}
+{% load i18n portfolio %}
 <section id="inicio" class="cv-hero" aria-labelledby="hero-title">
     <div class="hero-copy">
         <p class="eyebrow"><span class="short-line" aria-hidden="true"></span>{% trans "Engenheiro de Software, Dados e IA" %}</p>
@@ -7,7 +7,7 @@
         <p class="body-copy">{% trans "Desenvolvo sistemas e APIs, construo pipelines de dados confiáveis e coloco IA em produção para resolver problemas reais de negócio." %}</p>
         <div class="hero-actions">
             <a class="button solid" href="#projetos">{% trans "Ver projetos" %}</a>
-            <a href="{% static 'docs/curriculo.pdf' %}" download="davi-oliveira-profile.pdf" id="cvButton" class="button outline">{% trans "Baixar currículo" %} <span class="file-type">PDF</span></a>
+            <a href="{% resume_url %}" download="{% resume_filename %}" id="cvButton" class="button outline">{% trans "Baixar currículo" %} <span class="file-type">PDF</span></a>
         </div>
         <p class="hero-tech">Python <span aria-hidden="true">/</span> Django <span aria-hidden="true">/</span> FastAPI <span aria-hidden="true">/</span> SQL <span aria-hidden="true">/</span> {% trans "IA" %}</p>
     </div>

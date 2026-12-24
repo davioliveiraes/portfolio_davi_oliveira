@@ -8,9 +8,9 @@
         <p>{% trans "Tecnologia, operação e negócio. Cada etapa contribui para a forma como construo soluções hoje." %}</p>
     </div>
     {% if experiences %}
-    {# Carrossel na ordem do admin (mais recente primeiro). Cada cargo mostra todas as atividades: sem rolagem interna no card #}
-    <div class="carousel" data-carousel>
-    <div class="carousel-track experience-track" tabindex="0" role="region" aria-roledescription="{% trans 'carrossel' %}" aria-label="{% trans 'Experiência' %}">
+    {# Linha do tempo na ordem do admin (mais recente primeiro), com todas as atividades à vista #}
+    <div class="timeline" data-timeline>
+        <span class="timeline-line" aria-hidden="true"></span>
         {% for experience in experiences %}
         <article class="experience">
             <div class="experience-date">
@@ -33,8 +33,6 @@
             </div>
         </article>
         {% endfor %}
-    </div>
-    {% include "core/_carousel_controls.html" %}
     </div>
     {% else %}
     <p class="empty-state">{% trans "Em breve." %}</p>

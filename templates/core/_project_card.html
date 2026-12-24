@@ -1,0 +1,16 @@
+{% load i18n portfolio %}
+{# Card de projeto, usado em Soluções e em Estudos. A imagem repete o link do título: fica fora do Tab e do leitor de tela. #}
+<article class="project" id="projeto-{{ project.pk }}">
+    <a class="project-image" href="{{ project.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+        {% include "core/_project_media.html" %}
+        <span class="image-action">{% trans "Ver projeto" %} +</span>
+    </a>
+    <div class="project-body">
+        <h4><a class="project-title" href="{{ project.get_absolute_url }}">{{ project.title_i18n|accent }}</a></h4>
+        <p>{{ project.description_i18n }}</p>
+        {% if project.tag_list %}
+        <ul class="tags" aria-label="{% trans 'Tecnologias' %}">{% for tag in project.tag_list %}<li>{{ tag }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% include "core/_project_links.html" %}
+    </div>
+</article>

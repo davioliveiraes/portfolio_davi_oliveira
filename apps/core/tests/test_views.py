@@ -1,4 +1,5 @@
 import json
+import mimetypes
 import re
 from smtplib import SMTPException
 from unittest.mock import patch
@@ -44,7 +45,7 @@ class TestHomePage:
             assert f'href="{href}"' in buttons
         # PDF oficial, com o mesmo nome de download do resto do site
         assert (
-            'href="/static/docs/curriculo.pdf" download="davi-oliveira-profile.pdf"'
+            'href="/static/docs/davi-oliveira.pdf" download="davi-oliveira.pdf"'
             in buttons
         )
 
@@ -106,18 +107,23 @@ class TestHomePage:
             assert element_id in html
         assert 'aria-controls="mobile-nav"' in html
         assert (
-            'href="/static/docs/curriculo.pdf" download="davi-oliveira-profile.pdf"'
-            in html
+            'href="/static/docs/davi-oliveira.pdf" download="davi-oliveira.pdf"' in html
         )
 
     def test_home_palette_lists_real_projects(self, client: Client):
         response = client.get(reverse("core:home"))
         projects = response.context["palette_projects"]
         assert projects
-        assert all(p["id"].startswith("projeto-") for p in projects)
+        assert all(p["url"].startswith("/projetos/") for p in projects)
         assert '<script id="palette-projects" type="application/json">' in (
             response.content.decode()
         )
+
+
+def project_card(html, project):
+    """HTML do card de um projeto na página do currículo."""
+    card = html.split(f'id="projeto-{project.pk}"', 1)[1]
+    return card.split("</article>", 1)[0]
 
 
 @pytest.mark.django_db
@@ -128,14 +134,17 @@ class TestCurriculoPage:
         response = client.get(reverse("core:curriculo"))
         assert response.status_code == 200
 
-    @pytest.mark.parametrize("language", ["pt-br", "en"])
-    def test_resume_download_uses_profile_filename(self, client, language):
+    @pytest.mark.parametrize(
+        "language, pdf",
+        [("pt-br", "davi-oliveira.pdf"), ("en", "en/davi-oliveira.pdf")],
+    )
+    def test_resume_download_follows_the_language(self, client, language, pdf):
         with override(language):
             html = client.get(reverse("core:curriculo")).content.decode()
-        assert (
-            '<a href="/static/docs/curriculo.pdf" '
-            'download="davi-oliveira-profile.pdf" id="cvButton"'
-        ) in html
+        download = f'href="/static/docs/{pdf}" download="davi-oliveira.pdf"'
+        # Botão do topo e menu móvel (que a busca ⌘K também usa)
+        assert f'<a {download} id="cvButton"' in html
+        assert f"<a {download} data-resume-pdf" in html
 
     def test_curriculo_uses_one_page_template(self, client: Client):
         response = client.get(reverse("core:curriculo"))
@@ -173,116 +182,76 @@ class TestCurriculoPage:
             assert name in tech
 
     def test_private_apex_repo_is_not_linked(self, client: Client):
+        project = Project.objects.get(slug="apex-reports")
         html = client.get(reverse("core:curriculo")).content.decode()
-        apex = html.split("Apex Acelera | Reports</button></h3>", 1)[1]
-        apex = apex.split("<template", 1)[0]
+        card = project_card(html, project)
         assert "github.com/davioliveiraes/apex-reports" not in html
         # Sem repositório, o único botão é o da demonstração pública
-        assert apex.count("<a href=") == 1
-        assert 'href="https://apexreports.davioliveira.tech/demo/"' in apex
-        assert "Ver demonstração" in apex
-        assert "Visitar site" not in apex
-        assert "Código" not in apex
+        links = card.split('class="project-links"', 1)[1]
+        assert links.count("<a href=") == 1
+        assert 'href="https://apexreports.davioliveira.tech/demo/"' in links
+        assert "Ver demonstração" in links
+        assert "Código" not in links
 
-    def test_business_project_without_links_shows_text_only(self, client: Client):
-        Project.objects.filter(title="Apex Acelera | Reports").update(live_url="")
+    def test_card_without_links_shows_no_buttons(self, client: Client):
+        project = Project.objects.get(slug="apex-reports")
+        Project.objects.filter(pk=project.pk).update(live_url="")
         html = client.get(reverse("core:curriculo")).content.decode()
-        apex = html.split("Apex Acelera | Reports</button></h3>", 1)[1]
-        apex = apex.split("<template", 1)[0]
-        # Sem repositório nem site: nenhum botão falso, só a indicação textual
-        assert "<a href=" not in apex
-        assert "Projeto empresarial" in apex
+        assert "project-links" not in project_card(html, project)
 
     def test_demo_link_is_labelled_in_english(self, client: Client):
         with override("en"):
             html = client.get(reverse("core:curriculo")).content.decode()
         assert "View demo" in html
 
-    def test_projects_have_stable_anchors_filters_and_details(self, client: Client):
+    def test_projects_are_split_into_solutions_and_studies(self, client: Client):
         response = client.get(reverse("core:curriculo"))
         html = response.content.decode()
-        projects = response.context["projects"]
-        for project in projects:
-            assert f'id="projeto-{project.pk}"' in html
-            assert f'<template id="tpl-projeto-{project.pk}">' in html
-        assert f"{len(projects)} projetos" in html
-        assert 'data-filter="all" aria-pressed="true"' in html
+        section = html.split('id="projetos"', 1)[1].split("</section>", 1)[0]
+        solutions, studies = section.split("studies-heading", 1)
+        for project in response.context["projects"]:
+            block = solutions if project.category == "solucao" else studies
+            assert f'id="projeto-{project.pk}"' in block, project.title
+        assert "4 projetos" in solutions
+        assert studies.count('<article class="project"') == 2
+        # Sem filtros nem modal: os blocos já separam e o card abre a página
+        assert "data-filter" not in html
+        assert "<template" not in html
+        assert "project-dialog" not in html
 
-    def test_every_project_modal_has_a_mini_readme(self, client: Client):
+    @pytest.mark.parametrize("empty", ["estudo", "solucao"])
+    def test_block_without_projects_is_hidden(self, client: Client, empty):
+        Project.objects.filter(category=empty).delete()
+        html = client.get(reverse("core:curriculo")).content.decode()
+        assert ("studies-heading" in html) == (empty != "estudo")
+        assert ("projects-track" in html) == (empty != "solucao")
+
+    def test_cards_link_to_the_project_page(self, client: Client):
         response = client.get(reverse("core:curriculo"))
         html = response.content.decode()
         for project in response.context["projects"]:
-            modal = html.split(f'<template id="tpl-projeto-{project.pk}">', 1)[1]
-            modal = modal.split("</template>", 1)[0]
-            assert '<dl class="project-readme">' in modal, project.title
-            for label in ("Contexto", "Problema", "Solução", "Habilidades"):
-                assert f'<dt class="eyebrow">{label}</dt>' in modal, project.title
-            assert project.solution_list[0] in modal
-            # O card fora do modal continua como antes, sem o mini README
-            card = html.split(f'id="projeto-{project.pk}"', 1)[1]
-            assert "project-readme" not in card.split("<template", 1)[0]
+            card = project_card(html, project)
+            url = f"/projetos/{project.slug}/"
+            assert f'<a class="project-title" href="{url}">' in card
+            # A imagem repete o destino: fica fora do Tab e do leitor de tela
+            assert f'href="{url}" tabindex="-1" aria-hidden="true"' in card
+            assert "project-sheet" not in card
 
-    def test_mini_readme_hides_empty_blocks(self, client: Client):
-        project = Project.objects.get(title="Atalho Prancheta")
-        project.problem = project.skills = ""
-        project.save()
+    def test_only_solutions_are_a_carousel(self, client):
         html = client.get(reverse("core:curriculo")).content.decode()
-        modal = html.split(f'<template id="tpl-projeto-{project.pk}">', 1)[1]
-        modal = modal.split("</template>", 1)[0]
-        assert '<dt class="eyebrow">Contexto</dt>' in modal
-        assert "Problema" not in modal
-        assert "readme-skills" not in modal
-
-        Project.objects.filter(pk=project.pk).update(context="", solution="")
-        html = client.get(reverse("core:curriculo")).content.decode()
-        modal = html.split(f'<template id="tpl-projeto-{project.pk}">', 1)[1]
-        assert "project-readme" not in modal.split("</template>", 1)[0]
-
-    def test_apex_modal_shows_gallery_and_card_keeps_cover(self, client: Client):
-        project = Project.objects.get(title="Apex Acelera | Reports")
-        html = client.get(reverse("core:curriculo")).content.decode()
-        card, modal = html.split(f'id="projeto-{project.pk}"', 1)[1].split(
-            f'<template id="tpl-projeto-{project.pk}">', 1
-        )
-        modal = modal.split("</template>", 1)[0]
-        assert "apex-reports.webp" in card
-        assert "project-gallery" not in card
-        # No modal, a galeria toma o lugar da capa
-        assert '<figure class="project-gallery" data-gallery>' in modal
-        assert "modal-project-media" not in modal
-        assert modal.count("data-gallery-thumb") == 4
-        assert 'aria-pressed="true"' in modal
-        assert "Tela 4 de 4: Login da equipe" in modal
-        assert "apex-reports-login.webp" in modal
-
-    def test_projects_without_gallery_keep_cover_in_modal(self, client: Client):
-        project = Project.objects.get(title="Atalho Prancheta")
-        html = client.get(reverse("core:curriculo")).content.decode()
-        modal = html.split(f'<template id="tpl-projeto-{project.pk}">', 1)[1]
-        modal = modal.split("</template>", 1)[0]
-        assert '<div class="modal-project-media">' in modal
-        assert "project-gallery" not in modal
-
-    def test_mini_readme_in_english(self, client: Client):
-        with override("en"):
-            html = client.get(reverse("core:curriculo")).content.decode()
-        for label in ("Context", "Problem", "Solution", "Skills"):
-            assert f'<dt class="eyebrow">{label}</dt>' in html
-        assert "The short code never changes" in html
-        assert "O código curto nunca muda" not in html
-
-    def test_projects_experience_and_courses_are_drag_carousels(self, client):
-        html = client.get(reverse("core:curriculo")).content.decode()
-        # Projetos, experiência e cursos: um trilho rolável e focável cada,
-        # com setas reais; habilidades e formação continuam em grade
-        assert html.count('<div class="carousel" data-carousel>') == 3
+        # Soluções: um trilho rolável e focável, com setas reais ao lado do
+        # título. Experiência é linha do tempo; o resto fica em grade
+        assert html.count('<div class="carousel" data-carousel data-carousel-pin>') == 1
         tracks = re.findall(r'<div class="carousel-track ([\w-]+)"[^>]*>', html)
-        assert tracks == ["projects-track", "experience-track", "certs-track"]
-        for tag in re.findall(r'<div class="carousel-track [^>]*>', html):
-            assert 'tabindex="0"' in tag and 'role="region"' in tag
-            assert 'aria-roledescription="carrossel"' in tag
-        assert html.count('aria-label="Anterior"') == 3
-        assert html.count('aria-label="Próximo"') == 3
+        assert tracks == ["projects-track"]
+        tag = re.search(r'<div class="carousel-track [^>]*>', html)[0]
+        assert 'tabindex="0"' in tag and 'role="region"' in tag
+        assert 'aria-roledescription="carrossel"' in tag
+        assert html.count('aria-label="Anterior"') == 1
+        assert html.count('aria-label="Próximo"') == 1
+        assert html.index('aria-label="Próximo"') < html.index("projects-track")
+        assert 'class="timeline" data-timeline' in html
+        assert 'class="certs-grid"' in html
         assert 'class="skills-grid"' in html
         assert 'class="education-grid"' in html
 
@@ -387,10 +356,155 @@ class TestCurriculoPage:
     def test_english_page_translates_interface_and_content(self, client: Client):
         with override("en"):
             html = client.get(reverse("core:curriculo")).content.decode()
-        assert "View details for" in html
+        assert "Solutions" in html and "Practice repositories" in html
         assert "Courses & certifications" in html
         assert "Data Science Projects" in html
         assert "Baixar currículo" not in html
+
+
+def project_page(client, slug, language="pt-br"):
+    with override(language):
+        url = reverse("core:projeto", args=[slug])
+    response = client.get(url)
+    assert response.status_code == 200
+    return response.content.decode()
+
+
+@pytest.mark.django_db
+class TestProjectPage:
+    """Cada projeto tem a sua página, em /projetos/<slug>/."""
+
+    @pytest.mark.parametrize("language", ["pt-br", "en"])
+    def test_every_project_has_a_page(self, client: Client, language):
+        for project in Project.objects.all():
+            html = project_page(client, project.slug, language)
+            with override(language):
+                title, description = project.title_i18n, project.description_i18n
+            assert f"<title>{title} - Davi Oliveira</title>" in html
+            assert f'<meta name="description" content="{description}">' in html
+            assert html.count("<h1") == 1
+            assert f"/static/{project.image}" in html
+
+    def test_unknown_project_returns_404(self, client: Client):
+        assert client.get("/projetos/nao-existe/").status_code == 404
+
+    def test_head_points_to_the_page_in_both_languages(self, client, settings):
+        host = settings.SITE_URL
+        path = "projetos/apex-reports/"
+        for language, prefix in (("pt-br", "/"), ("en", "/en/")):
+            html = project_page(client, "apex-reports", language)
+            assert f'<link rel="canonical" href="{host}{prefix}{path}">' in html
+            assert f'hreflang="pt-br" href="{host}/{path}"' in html
+            assert f'hreflang="en" href="{host}/en/{path}"' in html
+            cover = f"{host}/static/images/projects/apex-reports.webp"
+            assert f'<meta property="og:image" content="{cover}">' in html
+            assert "banner_site.png" not in html
+
+    def test_language_switch_stays_on_the_project(self, client: Client):
+        html = project_page(client, "atalho-prancheta")
+        form = html.split('id="langForm"', 1)[1].split("</form>", 1)[0]
+        assert 'value="/en/projetos/atalho-prancheta/"' in form
+
+    def test_apex_explains_the_private_code(self, client: Client):
+        html = project_page(client, "apex-reports")
+        hero = html.split('class="project-hero"', 1)[1].split("</header>", 1)[0]
+        assert 'href="https://apexreports.davioliveira.tech/demo/"' in hero
+        assert "Código privado" in hero and "fictícios" in hero
+        assert "Ver código no GitHub" not in html
+        assert "github.com/davioliveiraes/apex-reports" not in html
+
+    def test_apex_shows_flow_and_technical_decisions(self, client: Client):
+        html = project_page(client, "apex-reports")
+        flow = html.split('<ol class="project-flow">', 1)[1].split("</ol>", 1)[0]
+        assert flow.count("<li>") == 4
+        assert "Cálculo em Python" in flow and "Relatório em PDF" in flow
+        for title in (
+            "Precisão decimal",
+            "Conciliação com a Meta",
+            "IA conferida pelo código",
+            "Acesso e custo sob controle",
+        ):
+            assert f"<dt>{title}</dt>" in html
+
+    def test_apex_gallery_works_without_js(self, client: Client):
+        html = project_page(client, "apex-reports")
+        assert html.count("data-gallery-thumb") == 5
+        assert html.count('aria-current="true"') == 1
+        assert "Tela 5 de 5: Login da equipe" in html
+        # A miniatura é um link para a imagem; o JS só troca a tela grande
+        thumb = html.split('class="gallery-thumb"', 1)[1].split(">", 1)[0]
+        assert 'href="/static/images/projects/apex-reports-painel.webp"' in thumb
+
+    def test_gallery_image_enlarges_on_the_page(self, client: Client):
+        html = project_page(client, "apex-reports")
+        dialog = html.split("data-lightbox ", 1)[1].split("</dialog>", 1)[0]
+        assert dialog.count("data-lightbox-step") == 2
+        assert "1 / 5" in dialog
+        assert 'aria-label="Fechar"' in dialog
+        assert 'aria-label="Ampliar imagem"' in html
+        english = project_page(client, "apex-reports", "en")
+        assert 'aria-label="Enlarge image"' in english
+        # Uma tela só: amplia, mas sem setas
+        Project.objects.filter(slug="apex-reports").update(
+            gallery="images/projects/apex-reports-login.webp | Login"
+        )
+        html = project_page(client, "apex-reports")
+        assert "data-lightbox " in html and "data-lightbox-step" not in html
+
+    def test_webp_is_served_as_an_image(self):
+        # Sem o tipo, o navegador baixa o arquivo em vez de mostrar
+        assert mimetypes.guess_type("tela.webp")[0] == "image/webp"
+
+    def test_project_without_gallery_shows_the_cover(self, client: Client):
+        Project.objects.filter(slug="atalho-prancheta").update(gallery="")
+        html = project_page(client, "atalho-prancheta")
+        assert '<div class="project-figure">' in html
+        assert "project-gallery" not in html
+        assert "Ver código no GitHub" in html
+
+    def test_studies_list_links_to_the_repository_folders(self, client: Client):
+        html = project_page(client, "ciencia-de-dados")
+        repo = "https://github.com/davioliveiraes/data_science_projects"
+        assert f'href="{repo}/tree/HEAD/rfm_customer_segmentation"' in html
+        studies = html.split('<ul class="study-list">', 1)[1].split("</ul>", 1)[0]
+        assert studies.count("<li>") == 6
+        # Em Estudos, a lista ocupa o lugar de Problema e Solução
+        assert ">Problema</h2>" not in html
+        assert ">Solução</h2>" not in html
+
+    def test_empty_blocks_are_hidden(self, client: Client):
+        Project.objects.filter(slug="atalho-prancheta").update(problem="", skills="")
+        html = project_page(client, "atalho-prancheta")
+        assert ">Contexto</h2>" in html
+        assert ">Problema</h2>" not in html
+        assert "sheet-skills" not in html
+
+    def test_page_in_english(self, client: Client):
+        html = project_page(client, "atalho-prancheta", "en")
+        for label in ("Context", "Problem", "Solution", "Skills"):
+            assert f'<h2 class="eyebrow">{label}</h2>' in html
+        assert "The short code never changes" in html
+        assert "O código curto nunca muda" not in html
+
+    def test_next_project_goes_through_all_and_returns(self, client: Client):
+        slug, seen = "apex-reports", []
+        for _ in range(Project.objects.count()):
+            seen.append(slug)
+            html = project_page(client, slug)
+            slug = re.search(r'class="project-next" href="/projetos/([^/]+)/"', html)[1]
+        assert slug == "apex-reports"
+        assert len(set(seen)) == len(seen)
+
+    def test_single_project_has_no_next(self, client: Client):
+        Project.objects.exclude(slug="apex-reports").delete()
+        assert "project-next" not in project_page(client, "apex-reports")
+
+    def test_admin_content_is_escaped(self, client: Client):
+        Project.objects.filter(slug="apex-reports").update(
+            flow="<script>x</script> | <b>y</b>", code_note="<i>z</i>"
+        )
+        html = project_page(client, "apex-reports")
+        assert "<script>x" not in html and "<b>y" not in html and "<i>z" not in html
 
 
 @pytest.mark.django_db
@@ -465,6 +579,14 @@ class TestSeoEndpoints:
         xml = response.content.decode()
         assert f"<loc>{settings.SITE_URL}/curriculo/</loc>" in xml
         assert f"<loc>{settings.SITE_URL}/en/curriculo/</loc>" in xml
+
+    def test_sitemap_lists_every_project_in_both_languages(
+        self, client: Client, settings
+    ):
+        xml = client.get("/sitemap.xml").content.decode()
+        for slug in Project.objects.values_list("slug", flat=True):
+            assert f"<loc>{settings.SITE_URL}/projetos/{slug}/</loc>" in xml
+            assert f"<loc>{settings.SITE_URL}/en/projetos/{slug}/</loc>" in xml
 
     def test_sitemap_domain_follows_site_url_setting(self, client: Client, settings):
         settings.SITE_URL = "https://example.com"
@@ -621,3 +743,39 @@ class TestLanguageSwitch:
         form = html.split('id="langForm"', 1)[1].split("</form>", 1)[0]
         assert f'name="next" type="hidden" value="{next_path}"' in form
         assert f'name="language" type="hidden" value="{target}"' in form
+
+
+@pytest.mark.django_db
+class TestNotFoundPage:
+    """Endereço inexistente: a página 404 tem a cara do site e leva aos projetos."""
+
+    @pytest.mark.parametrize(
+        "path, title, projects",
+        [
+            ("/nao-existe/", "Página não encontrada", "/curriculo/#projetos"),
+            ("/projetos/nao-existe/", "Página não encontrada", "/curriculo/#projetos"),
+            ("/en/nope/", "Page not found", "/en/curriculo/#projetos"),
+        ],
+    )
+    def test_uses_the_site_layout(self, client: Client, path, title, projects):
+        # O override devolve o idioma: a visita em inglês o deixaria ativo
+        with override("pt-br"):
+            response = client.get(path)
+        html = response.content.decode()
+        assert response.status_code == 404
+        assert "404.html" in [t.name for t in response.templates]
+        assert f">{title}</h1>" in html
+        assert f'class="button solid" href="{projects}"' in html
+        assert 'id="paletteTrigger"' in html
+
+    def test_lists_the_solutions(self, client: Client):
+        html = client.get("/nao-existe/").content.decode()
+        main = html.split('id="main-content"', 1)[1].split("</main>", 1)[0]
+        assert 'href="/projetos/apex-reports/"' in main
+        assert "/projetos/ciencia-de-dados/" not in main
+
+    def test_is_not_indexed_and_language_switch_goes_home(self, client: Client):
+        html = client.get("/nao-existe/").content.decode()
+        assert '<meta name="robots" content="noindex">' in html
+        assert 'rel="canonical"' not in html and "hreflang" not in html
+        assert '<input name="next" type="hidden" value="/en/">' in html

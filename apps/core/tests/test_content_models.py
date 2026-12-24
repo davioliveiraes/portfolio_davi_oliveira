@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 from django.apps import apps
 from django.conf import settings
+from django.contrib.staticfiles import finders
 from django.db import connection
 from django.utils import translation
 
@@ -44,13 +45,13 @@ class TestSeededContent:
         for title, category in Project.objects.values_list("title", "category"):
             by_category.setdefault(category, []).append(title)
         assert by_category == {
-            "empresarial": ["Apex Acelera | Reports", "E-commerce iBeize"],
-            "tecnico": [
+            "solucao": [
+                "Apex Acelera | Reports",
                 "Atalho Prancheta",
-                "Projetos Python",
-                "Projetos de Ciência de Dados",
+                "E-commerce iBeize",
+                "Portfólio Pessoal",
             ],
-            "sites": ["Portfólio Pessoal"],
+            "estudo": ["Projetos Python", "Projetos de Ciência de Dados"],
         }
 
     def test_certifications_list_newest_first(self):
@@ -116,21 +117,47 @@ class TestProjectHelpers:
                     for item in project.gallery_list:
                         assert (settings.BASE_DIR / "static" / item["src"]).exists()
 
-    def test_apex_gallery_shows_dashboard_then_login(self):
+    def test_apex_gallery_goes_from_dashboard_to_login(self):
         project = Project.objects.get(title="Apex Acelera | Reports")
         srcs = [item["src"] for item in project.gallery_list]
         assert srcs == [
             "images/projects/apex-reports-painel.webp",
             "images/projects/apex-reports-geral.webp",
             "images/projects/apex-reports-leitura.webp",
+            "images/projects/apex-reports-gestores.webp",
             "images/projects/apex-reports-login.webp",
         ]
         assert all(item["caption"] for item in project.gallery_list)
-        # A tela com números deixa claro que eles são fictícios
-        assert "fictícios" in project.gallery_list[1]["caption"]
+        # As telas com números ou pessoas deixam claro que são dados fictícios
+        for index in (1, 3):
+            assert "fictícios" in project.gallery_list[index]["caption"]
         with translation.override("en"):
-            assert "fictional" in project.gallery_list[1]["caption"]
-            assert project.gallery_list[3]["caption"].startswith("Team login")
+            assert [item["src"] for item in project.gallery_list] == srcs
+            for index in (1, 3):
+                assert "fictional" in project.gallery_list[index]["caption"]
+            assert project.gallery_list[4]["caption"].startswith("Team login")
+
+    def test_apex_copy_matches_the_current_system(self):
+        project = Project.objects.get(title="Apex Acelera | Reports")
+        for language in ("pt-br", "en"):
+            with translation.override(language):
+                text = " ".join(
+                    [project.i18n("description"), *project.solution_list]
+                    + [item["detail"] for item in project.highlight_list]
+                )
+                # A Leitura Rápida entrega o arquivo à IA e só o login é React
+                for outdated in (
+                    "2 mil",
+                    "2,000",
+                    "planilha bruta",
+                    "raw spreadsheet",
+                    "Painel em React",
+                    "React dashboard",
+                ):
+                    assert outdated not in text
+                assert "3 mil" in text or "3,000" in text
+                assert "Master" in text
+                assert len(project.highlight_list) == 4
 
     def test_apex_links_to_public_demo(self):
         project = Project.objects.get(title="Apex Acelera | Reports")
@@ -176,31 +203,71 @@ class TestProjectHelpers:
         project = Project.objects.get(title="Portfólio Pessoal")
         assert project.repo_name == "portfolio_davi_oliveira"
 
-    def test_every_project_has_a_bilingual_mini_readme(self):
+    def test_every_project_has_a_bilingual_page(self):
         for project in Project.objects.all():
-            for field in ("context", "problem", "solution", "skills"):
+            fields = ["context", "skills"]
+            if project.category == Project.Category.ESTUDO:
+                fields.append("studies")
+            else:
+                fields += ["problem", "solution"]
+            for field in fields:
                 assert getattr(project, field), (project.title, field)
                 assert getattr(project, f"{field}_en"), (project.title, field)
-            assert len(project.solution_list) >= 3, project.title
             assert len(project.skill_list) >= 3, project.title
 
-    def test_mini_readme_helpers_split_and_translate(self):
+    def test_row_lists_match_between_languages(self):
+        for project in Project.objects.all():
+            for name in ("flow_list", "highlight_list", "study_list"):
+                rows = getattr(project, name)
+                with translation.override("en"):
+                    rows_en = getattr(project, name)
+                assert len(rows) == len(rows_en), (project.title, name)
+                assert all(all(row.values()) for row in rows + rows_en)
+                # A pasta do repositório é a mesma nos dois idiomas
+                assert [r.get("path") for r in rows] == [r.get("path") for r in rows_en]
+
+    def test_page_helpers_split_and_translate(self):
         project = Project(
             title="Teste",
             context="  Contexto  ",
             solution="Primeiro ponto\n\n  Segundo ponto \n",
             solution_en="First point\nSecond point",
             skills="APIs, , Testes ",
+            flow="Entrada | Planilha\n\nSaída",
+            studies="pasta/a | Título | Com a | b no meio",
+            github_url="https://github.com/x/repo/",
         )
-        assert project.has_readme
         assert project.context_i18n == "Contexto"
         assert project.solution_list == ["Primeiro ponto", "Segundo ponto"]
         assert project.skill_list == ["APIs", "Testes"]
+        assert project.flow_list == [
+            {"step": "Entrada", "detail": "Planilha"},
+            {"step": "Saída", "detail": ""},
+        ]
+        assert project.study_list == [
+            {
+                "path": "pasta/a",
+                "title": "Título",
+                "detail": "Com a | b no meio",
+                "url": "https://github.com/x/repo/tree/HEAD/pasta/a",
+            }
+        ]
         with translation.override("en"):
             assert project.solution_list == ["First point", "Second point"]
             # Sem tradução, cai no português
             assert project.skill_list == ["APIs", "Testes"]
-        assert not Project(title="Vazio", context="  \n").has_readme
+        project.github_url = ""
+        assert project.study_list[0]["url"] == ""
+
+    def test_slug_comes_from_the_title_and_never_repeats(self):
+        first = Project.objects.create(title="Ação & Reação", description="x.")
+        second = Project.objects.create(title="Ação & Reação", description="x.")
+        assert (first.slug, second.slug) == ("acao-reacao", "acao-reacao-2")
+        assert first.get_absolute_url() == "/projetos/acao-reacao/"
+        # Mudar o título não troca um endereço já publicado
+        first.title = "Outro"
+        first.save()
+        assert first.slug == "acao-reacao"
 
     def test_project_descriptions_are_short_complete_previews(self):
         for project in Project.objects.all():
@@ -417,10 +484,35 @@ class TestExperienceHelpers:
         editor = SimpleNamespace(connection=connection)
 
         migration.clear_readmes(apps, editor)
-        assert not any(p.has_readme for p in Project.objects.all())
+        assert not any(p.context for p in Project.objects.all())
 
         migration.apply_readmes(apps, editor)
-        assert all(p.has_readme for p in Project.objects.all())
+        assert all(p.context and p.solution for p in Project.objects.all())
+
+    def test_solutions_and_studies_are_reversible(self):
+        migration = import_module("apps.core.migrations.0043_solutions_and_studies")
+        editor = SimpleNamespace(connection=connection)
+
+        migration.restore_content(apps, editor)
+        categories = dict(Project.objects.values_list("slug", "category"))
+        assert categories == {
+            "apex-reports": "empresarial",
+            "atalho-prancheta": "tecnico",
+            "ecommerce-ibeize": "empresarial",
+            "portfolio-pessoal": "sites",
+            "projetos-python": "tecnico",
+            "ciencia-de-dados": "tecnico",
+        }
+        assert "PIX" in Project.objects.get(slug="projetos-python").solution
+
+        # Projeto criado só pelo admin, ainda sem endereço
+        extra = Project.objects.create(title="Só no admin", description="x.")
+        Project.objects.filter(pk=extra.pk).update(slug="", category="sites")
+        migration.apply_content(apps, editor)
+        extra.refresh_from_db()
+        assert (extra.slug, extra.category) == ("so-no-admin", "solucao")
+        assert Project.objects.get(slug="projetos-python").solution == ""
+        assert Project.objects.filter(category="estudo").count() == 2
 
     def test_atalho_card_cites_current_test_count(self):
         migration = import_module("apps.core.migrations.0036_atalho_test_count")
@@ -443,7 +535,6 @@ class TestExperienceHelpers:
         )
         editor = SimpleNamespace(connection=connection)
         project = Project.objects.get(title=migration.TITLE)
-        assert project.description == migration.NEW["description"]
 
         migration.revert_copy(apps, editor)
         project.refresh_from_db()
@@ -454,6 +545,59 @@ class TestExperienceHelpers:
         project.refresh_from_db()
         assert len(project.gallery_list) == 2
         assert "Cobrança Meta" in project.solution
+
+    def test_apex_roles_and_ai_copy_is_reversible(self):
+        migration = import_module("apps.core.migrations.0045_apex_reports_roles_and_ai")
+        editor = SimpleNamespace(connection=connection)
+        project = Project.objects.get(title=migration.TITLE)
+        assert project.description == migration.NEW["description"]
+
+        migration.revert_copy(apps, editor)
+        project.refresh_from_db()
+        assert project.description.endswith("quase 2 mil testes.")
+        assert len(project.gallery_list) == 4
+        assert project.highlight_list[2]["title"] == "IA com limite"
+        assert "Redação com IA" in project.flow
+
+        migration.apply_copy(apps, editor)
+        project.refresh_from_db()
+        assert len(project.gallery_list) == 5
+        assert project.highlight_list[2]["title"] == "IA conferida pelo código"
+
+    def test_apex_shorter_solution_is_reversible(self):
+        migration = import_module("apps.core.migrations.0046_apex_shorter_solution")
+        editor = SimpleNamespace(connection=connection)
+        project = Project.objects.get(title=migration.TITLE)
+        assert len(project.solution_list) == 5
+        with translation.override("en"):
+            assert len(project.solution_list) == 5
+
+        migration.revert_copy(apps, editor)
+        project.refresh_from_db()
+        assert len(project.solution_list) == 8
+
+        migration.apply_copy(apps, editor)
+        project.refresh_from_db()
+        assert len(project.solution_list) == 5
+
+    def test_atalho_prancheta_gallery_is_reversible(self):
+        migration = import_module("apps.core.migrations.0047_atalho_prancheta_gallery")
+        editor = SimpleNamespace(connection=connection)
+        project = Project.objects.get(slug=migration.SLUG)
+        screens = [screen["src"] for screen in project.gallery_list]
+        assert len(screens) == 5
+        assert all(finders.find(src) for src in screens)
+        with translation.override("en"):
+            assert [screen["src"] for screen in project.gallery_list] == screens
+            assert "Dashboard" in project.gallery_list[0]["caption"]
+
+        migration.clear_gallery(apps, editor)
+        project.refresh_from_db()
+        assert project.gallery_list == []
+
+        migration.apply_gallery(apps, editor)
+        project.refresh_from_db()
+        assert len(project.gallery_list) == 5
 
     def test_ibeize_gallery_is_reversible(self):
         migration = import_module("apps.core.migrations.0040_ibeize_gallery")

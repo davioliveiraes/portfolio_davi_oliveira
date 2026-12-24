@@ -6,7 +6,7 @@ do protótipo, está em `design-system-aprovado/`.
 
 ## Princípios
 
-1. Nenhum conteúdo fica preso dentro de um card. Projetos, experiência e cursos ficam em carrosséis de arrastar (decisão de 27/11/2026, depois da aprovação); cada slide mostra tudo, sem rolagem interna. Habilidades e formação continuam em grade.
+1. Nenhum conteúdo fica preso dentro de um card. Rolar para baixo basta para ver tudo, sem depender de botão (decisão de 24/12/2026): Soluções é o único carrossel, experiência é uma linha do tempo, e habilidades, formação e cursos ficam em grade. Nada rola por dentro de um card.
 2. Tipografia e espaço criam a hierarquia. Divisórias finas substituem cartões e sombras.
 3. Preto e branco dominam. O azul petróleo marca palavras-chave, estados e detalhes, nunca grandes superfícies. Ele substituiu o vermelho da aprovação em 28/11/2026; só os erros de formulário continuam em vermelho.
 4. Fotografia natural (`static/images/profile-editorial*.webp`), sem efeitos. O enquadramento muda só por CSS.
@@ -43,20 +43,36 @@ Corpo de 16px / 1.65. Raio de 2–3px nos controles e imagens e de 5px nos diál
 - Container: `min(1280px, 100% - 112px)`. O gutter cai para 36px até 1200px e 20px até 700px.
 - Cabeçalho sticky de 88px (76px até 980px, 72px até 700px). Até 980px a nav vira menu móvel.
 - Breakpoints: `1600` (mín.), `1200`, `980`, `700` e `370` (máx.).
-- Grades: habilidades 3→2→1, formação 3→1, contato 2→1.
-- Carrosséis (slides por vista, de desktop → até 980px → até 700px): projetos 2 → 2 → 1 (86%, com a ponta do próximo à vista), experiência 2 → 1 (86%) → 1 (88%), cursos 3 → 2 → 1 (82%).
+- Grades: habilidades 3→2→1, formação 3→1, cursos 3→2→1, contato 2→1.
+- Carrossel de Soluções (slides por vista, de desktop → até 980px → até 700px): 2 → 2 → 1 (86%, com a ponta do próximo à vista).
 
 ## Carrossel de arrastar (`.carousel`, `core/_carousel_controls.html`)
 
 - O trilho (`.carousel-track`) é uma rolagem horizontal de verdade com `scroll-snap`. Toque e trackpad usam a rolagem nativa, o mouse arrasta via JS (pointer events) e o slide encaixa ao soltar.
 - Um clique simples continua abrindo o projeto ou o link. Depois de um arrasto, o clique de soltar é descartado.
-- Controles: barra de progresso, contador (`01–02 / 06`) e setas Anterior/Próximo, que avançam uma "página" e desabilitam nas pontas. Só aparecem quando há o que rolar.
+- Rolagem para baixo (`data-carousel-pin`): com mouse, a partir de 981px, o palco (`.carousel-stage`) fica fixo e a rolagem da página passa os cards; depois do último, a página segue. A posição da página manda no trilho, então setas, arrasto, teclado, Tab e `#projeto-<id>` rolam a página. `PIN_RATIO`, em `main.js`, define quanto rolar por card.
+- O palco só fixa quando cabe inteiro abaixo do cabeçalho. Em notebook baixo a imagem do card encolhe; se nem assim couber, no toque ou com animações reduzidas, fica o carrossel comum.
+- Controles: contador (`01–02 / 04`) e setas Anterior/Próximo ao lado do título, que avançam uma "página" e desabilitam nas pontas, e a barra de progresso abaixo dos cards. Só aparecem quando há o que rolar.
 - Teclado: o trilho é focável (`role="region"`, `aria-roledescription="carrossel"`), e ← → mudam de página. O Tab percorre os links dos slides, e o navegador traz o slide focado para a vista.
-- O filtro de projetos volta o carrossel ao início e recalcula os controles. O link `#projeto-<id>` rola o trilho até o card.
-- Sem JS, a barra de rolagem nativa fica visível. Na impressão, os carrosséis viram grade de duas colunas.
-- A ponta do próximo slide aparece cortada na borda: é o sinal de que o trilho continua (as setas ficam embaixo, junto do progresso e do contador). No desktop e no tablet, `--per-view` define os slides inteiros por vista (2 em projetos e experiência, 3 em cursos) e `--peek` a fração visível do próximo (0,12, sempre abaixo de 0,5 para o contador e as setas contarem só os inteiros). No celular, cada trilho define `--slide` direto (82–88%). Quando tudo cabe (ex.: filtro com 2 projetos), o JS marca `.is-static` e a ponta some.
-- Para mudar quantos slides cabem por vista, ajuste `--per-view` (e `--gap`) na classe do trilho: `.projects-track`, `.experience-track` ou `.certs-track`; no celular, `--slide`.
+- O link `#projeto-<id>` rola o trilho até o card.
+- Sem JS, a barra de rolagem nativa fica visível. Na impressão, o carrossel vira grade de duas colunas.
+- A ponta do próximo slide aparece cortada na borda: é o sinal de que o trilho continua. No desktop e no tablet, `--per-view` define os slides inteiros por vista (2) e `--peek` a fração visível do próximo (0,12, sempre abaixo de 0,5 para o contador e as setas contarem só os inteiros). No celular, o trilho define `--slide` direto (86%). Quando tudo cabe (ex.: só 2 projetos), o JS marca `.is-static` e a ponta some.
+- Para mudar quantos slides cabem por vista, ajuste `--per-view` (e `--gap`) na classe do trilho, `.projects-track`; no celular, `--slide`.
 - Ao mudar `style.css` ou `main.js`, troque o `?v=` deles em `base.html`.
+
+## Linha do tempo (`.timeline`, `core/_experience.html`)
+
+- Data à esquerda, linha e cargo à direita; até 700px a linha encosta na esquerda e a data sobe para cima do cargo.
+- A linha se preenche com a rolagem (`--progress`). Sem JS ou com animações reduzidas, ela fica neutra.
+
+## Movimento
+
+- Curto e uma vez só: 0,5s, 18px para cima, com `--ease-out`. Nada se repete nem anda sozinho.
+- Entrada das seções (`.reveal`, em `main.js`): os seletores estão na lista `REVEAL`. Só o que está abaixo da dobra ao abrir a página é animado; os cards de uma grade entram em sequência de 0,06s.
+- Topo do currículo: só CSS (`rise` e `settle`). A foto desliza sem começar invisível, para não atrasar a primeira imagem.
+- Troca de página: `@view-transition` no CSS, com fusão de 0,22s e o cabeçalho parado. Do card para o projeto (e na volta), a imagem cresce ou encolhe: o `main.js` dá ao card o nome `project-cover`, que a capa da página já tem. Só pode haver um elemento com esse nome por página. Sem suporte no navegador, a página abre normalmente.
+- Galeria e imagem ampliada: a tela anterior some por cima da nova, só depois que a nova carregou (`swapImage`).
+- Com animações reduzidas no sistema, sem JS e na impressão, tudo já está visível.
 
 ## Páginas e templates
 
@@ -64,7 +80,9 @@ Corpo de 16px / 1.65. Raio de 2–3px nos controles e imagens e de 5px nos diál
 |---|---|---|
 | Cabeçalho, rodapé, paleta e terminal | `templates/base.html` | `_section_links.html` (nav do currículo, desktop e móvel) |
 | Hub `/` (link-in-bio) | `core/home.html` | `_hub_icon.html` |
-| Currículo `/curriculo/` | `core/curriculo.html` (+ modal de projeto) | `_hero`, `_disciplines`, `_about`, `_projects` (+ `_project_media`, `_project_links`), `_skills`, `_experience`, `_education`, `_contact` |
+| Currículo `/curriculo/` | `core/curriculo.html` | `_hero`, `_disciplines`, `_about`, `_projects` (+ `_project_card`, `_project_media`, `_project_links`), `_skills`, `_experience`, `_education`, `_contact` |
+| Projeto `/projetos/<slug>/` | `core/projeto.html` | `_project_gallery`, `_project_media` |
+| Não encontrada (404) | `404.html` | Usa os estilos da página do projeto e lista as Soluções |
 
 Âncoras fixas: `#inicio`, `#projetos`, `#habilidades`, `#experiencia`, `#formacao` e `#contatos`. Cada projeto também tem a âncora `#projeto-<id>`.
 
@@ -72,11 +90,29 @@ Corpo de 16px / 1.65. Raio de 2–3px nos controles e imagens e de 5px nos diál
 
 | Dado | Onde aparece | Observação |
 |---|---|---|
-| Projeto (`Project`) | Card, filtro, modal e busca ⌘K | O filtro usa os rótulos curtos de `views.FILTER_LABELS`; categoria nova cai no fim com o rótulo do modelo. Sem imagem, o card mostra uma capa neutra com o nome do repositório. Sem links, nenhum botão aparece (e "Projeto empresarial" aparece na categoria empresarial). O modal ainda mostra o mini README (`core/_project_readme.html`): Contexto, Problema, Solução (um ponto por linha) e Habilidades (separadas por vírgula), em uma ficha com o rótulo à esquerda. Bloco vazio no admin não aparece; o card nunca mostra o mini README. |
-| Experiência (`Experience`) | Carrossel, do cargo mais recente ao mais antigo | Selo "Atual" via `Experience.is_current` (período com "até hoje", "present" etc.). |
+| Projeto (`Project`) | Card, página do projeto, sitemap e busca ⌘K | Categorias: **Soluções** (carrossel) e **Estudos** (cards menores abaixo). O card e a busca abrem a página. Sem imagem, uma capa neutra com o nome do repositório. Sem links, nenhum botão aparece. |
+| Experiência (`Experience`) | Linha do tempo, do cargo mais recente ao mais antigo | Selo "Atual" via `Experience.is_current` (período com "até hoje", "present" etc.). |
 | Categoria de skill (`SkillCategory`) | Matriz de habilidades | O símbolo técnico (`{ }`, `SQL`, `AI`…) sai do campo `icon` via o filtro `skill_symbol`. |
 | Certificação (`Certification`) | Lista de cursos | Total e horas são calculados dos registros (`certification_hours`). |
 | Botões do hub | `apps/core/links.py` | `get_hub_links()` (o primeiro é o botão sólido) e `get_social_links()`. Destinos duplicados são descartados. |
+
+## Página do projeto (`/projetos/<slug>/`)
+
+Voltar, categoria, título, resumo, tags e botões; depois a galeria (ou a capa) e a ficha, com o rótulo à esquerda e o conteúdo à direita. Cada bloco só aparece se o campo estiver preenchido no admin:
+
+| Campo | Bloco | Formato |
+|---|---|---|
+| `context`, `problem` | Contexto, Problema | Texto |
+| `flow` | Como funciona (etapas ligadas por setas) | Uma por linha: `etapa \| explicação` |
+| `solution` | Solução | Um ponto por linha |
+| `highlights` | Decisões técnicas | Uma por linha: `decisão \| por que importa` |
+| `studies` | Estudos em destaque (no lugar de Problema e Solução nas coleções) | Um por linha: `pasta no repositório \| título \| o que foi praticado` |
+| `skills` | Habilidades | Separadas por vírgula |
+| `code_note` | Nota sob os botões (ex.: por que o código é privado) | Uma frase |
+
+- O `slug` sai do título quando fica vazio. Mudar um slug publicado quebra os links já compartilhados.
+- Título, descrição e imagem de compartilhamento são os do próprio projeto.
+- Galeria: a miniatura troca a tela grande, e o clique na tela grande amplia ali mesmo (`<dialog class="lightbox">`), com setas, ← → e Esc. No celular em pé, a imagem ampliada desliza para os lados. Sem JS, os links abrem a imagem.
 
 ## Hub link-in-bio
 
@@ -104,7 +140,7 @@ Conteúdo, links, menu móvel, troca de idioma e formulário de contato funciona
 
 ## Verificações feitas na implementação
 
-- `pytest` (144 testes), `black`, `isort`, `manage.py check` e `makemigrations --check`.
+- `pytest`, `black`, `isort`, `manage.py check` e `makemigrations --check`.
 - Edge headless, para site e referência, em PT/EN, nos dois temas e em 360, 390, 768, 1280, 1440 e 1920px: a página não rola na horizontal (só os trilhos), sem imagem quebrada, um `h1` por página e nenhuma exceção de JS.
 - 67 verificações de interação com teclado e mouse reais: paleta, modais, retorno de foco, filtros, arrasto e setas dos carrosséis, terminal, tema, idioma com âncora, menu móvel, formulário com erro do servidor e sucesso.
 - Limitação: o deslize por toque não pôde ser simulado no headless (nem a rolagem vertical responde a toque sintético). Ele depende só da rolagem nativa, e nenhum CSS ou JS a bloqueia.

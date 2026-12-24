@@ -12,10 +12,9 @@ from django.http import (
     HttpResponse,
     HttpResponsePermanentRedirect,
 )
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.template.response import TemplateResponse
 from django.urls import reverse
-from django.utils.translation import gettext_lazy as _
 
 from .forms import ContactForm
 from .links import get_hub_links, get_social_links
@@ -72,40 +71,29 @@ def sitemap_view(
     )
 
 
-# Rótulos curtos dos filtros de projeto, na ordem do design aprovado. Uma
-# categoria nova cadastrada no modelo entra no fim, com o rótulo do próprio modelo.
-FILTER_LABELS = {
-    Project.Category.EMPRESARIAL.value: _("Empresariais"),
-    Project.Category.TECNICO.value: _("Técnicos"),
-    Project.Category.SITES.value: _("Sites & landing pages"),
-}
-
-
-def _project_filters():
-    choices = dict(Project.Category.choices)
-    ordered = [value for value in FILTER_LABELS if value in choices]
-    ordered += [value for value in choices if value not in FILTER_LABELS]
-    return [
-        {"value": value, "label": FILTER_LABELS.get(value, choices[value])}
-        for value in ordered
-    ]
+def _ordered_projects():
+    """Projetos na ordem do site: bloco a bloco (Soluções, depois Estudos) e,
+    dentro de cada bloco, na ordem do admin."""
+    blocks = Project.Category.values
+    return sorted(Project.objects.all(), key=lambda p: blocks.index(p.category))
 
 
 def _palette_projects(projects):
-    """Projetos reais para a busca (⌘K), com âncora estável pelo id do registro."""
-    return [{"id": f"projeto-{p.pk}", "title": p.title_i18n} for p in projects]
+    """Projetos reais para a busca (⌘K), cada um com o endereço da sua página."""
+    return [{"title": p.title_i18n, "url": p.get_absolute_url()} for p in projects]
 
 
 def _home_context(form=None):
     """Contexto completo da one-page (todas as seções em uma renderização)."""
-    projects = list(Project.objects.all())
+    projects = _ordered_projects()
     certifications = list(Certification.objects.all())
     return {
         "experiences": Experience.objects.all(),
         "categories": SkillCategory.objects.prefetch_related("skills"),
         "projects": projects,
+        "solutions": [p for p in projects if p.category == Project.Category.SOLUCAO],
+        "studies": [p for p in projects if p.category == Project.Category.ESTUDO],
         "palette_projects": _palette_projects(projects),
-        "filters": _project_filters(),
         "certifications": certifications,
         "certification_hours": sum(cert.hours or 0 for cert in certifications),
         "form": form or ContactForm(),
@@ -123,7 +111,7 @@ def home(request):
         {
             "links": get_hub_links(),
             "social_links": get_social_links(),
-            "palette_projects": _palette_projects(Project.objects.all()),
+            "palette_projects": _palette_projects(_ordered_projects()),
         },
     )
 
@@ -132,6 +120,39 @@ def curriculo(request):
     context = _home_context()
     context["contact_sent"] = request.GET.get("sent") == "1"
     return render(request, "core/curriculo.html", context)
+
+
+def projeto(request, slug):
+    """Página de um projeto, em /projetos/<slug>/."""
+    project = get_object_or_404(Project, slug=slug)
+    projects = _ordered_projects()
+    following = projects[(projects.index(project) + 1) % len(projects)]
+    return render(
+        request,
+        "core/projeto.html",
+        {
+            "project": project,
+            # Depois do último, volta ao primeiro; sozinho, não há próximo
+            "next_project": following if following != project else None,
+            "palette_projects": _palette_projects(projects),
+        },
+    )
+
+
+def page_not_found(request, exception):
+    """Página 404 com o cabeçalho, a busca e os projetos do site."""
+    projects = _ordered_projects()
+    return render(
+        request,
+        "404.html",
+        {
+            "solutions": [
+                p for p in projects if p.category == Project.Category.SOLUCAO
+            ],
+            "palette_projects": _palette_projects(projects),
+        },
+        status=404,
+    )
 
 
 def _redirect_to_section(section):

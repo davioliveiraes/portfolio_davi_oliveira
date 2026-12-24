@@ -30,6 +30,7 @@ class ProjectAdmin(admin.ModelAdmin):
     list_editable = ("category", "order")
     list_filter = ("category",)
     search_fields = ("title", "description", "tags")
+    prepopulated_fields = {"slug": ("title",)}
     fieldsets = (
         (
             "Card",
@@ -37,6 +38,7 @@ class ProjectAdmin(admin.ModelAdmin):
                 "fields": (
                     "category",
                     ("title", "title_en"),
+                    "slug",
                     ("description", "description_en"),
                     ("tags", "tags_en"),
                     "image",
@@ -44,27 +46,40 @@ class ProjectAdmin(admin.ModelAdmin):
             },
         ),
         (
-            "Galeria (modal de detalhes)",
+            "Galeria (página do projeto)",
             {
-                "description": "Telas mostradas ao abrir o projeto, no lugar da "
+                "description": "Telas mostradas na página do projeto, no lugar da "
                 "capa. Uma por linha: caminho | legenda.",
                 "fields": (("gallery", "gallery_en"),),
             },
         ),
         (
-            "Mini README (modal de detalhes)",
+            "Página do projeto",
             {
-                "description": "Aparece só ao abrir o projeto. Blocos vazios "
-                "não são mostrados.",
+                "description": "Blocos vazios não são mostrados. Em Estudos, use "
+                "“Estudos em destaque” no lugar de Problema e Solução.",
                 "fields": (
                     ("context", "context_en"),
                     ("problem", "problem_en"),
+                    ("flow", "flow_en"),
+                    ("highlights", "highlights_en"),
                     ("solution", "solution_en"),
+                    ("studies", "studies_en"),
                     ("skills", "skills_en"),
                 ),
             },
         ),
-        ("Links e ordem", {"fields": ("github_url", "live_url", "order")}),
+        (
+            "Links e ordem",
+            {
+                "fields": (
+                    "github_url",
+                    "live_url",
+                    ("code_note", "code_note_en"),
+                    "order",
+                )
+            },
+        ),
     )
 
 

@@ -34,16 +34,13 @@
         {# Totais calculados a partir dos registros do admin #}
         <span class="muted">{% blocktrans count counter=certifications|length %}{{ counter }} certificação{% plural %}{{ counter }} certificações{% endblocktrans %}{% if certification_hours %} · {{ certification_hours }}h{% endif %}</span>
     </div>
-    <div class="carousel" data-carousel>
-    <div class="carousel-track certs-track" tabindex="0" role="region" aria-roledescription="{% trans 'carrossel' %}" aria-label="{% trans 'Cursos & certificações' %}">
+    <div class="certs-grid">
         {% for cert in certifications %}
         <article class="cert">
             <h4>{{ cert.name_i18n|accent }}</h4>
             <p>{{ cert.institution }}{% if cert.hours %}<span>{{ cert.hours }}h</span>{% endif %}</p>
         </article>
         {% endfor %}
-    </div>
-    {% include "core/_carousel_controls.html" %}
     </div>
     {% endif %}
 </section>

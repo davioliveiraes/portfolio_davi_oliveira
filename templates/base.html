@@ -11,12 +11,12 @@
     <!-- URL canônica e versões por idioma (sem query string como ?sent=1).
          Genérico por página: usa a view atual, não um nome fixo.
          Domínio vem de SITE_URL (settings), não do Host da requisição. -->
-    {% language 'pt-br' %}{% url request.resolver_match.view_name as pt_path %}{% endlanguage %}
-    {% language 'en' %}{% url request.resolver_match.view_name as en_path %}{% endlanguage %}
-    <link rel="canonical" href="{{ SITE_URL }}{{ request.path }}">
+    {% page_path 'pt-br' as pt_path %}
+    {% page_path 'en' as en_path %}
+    {% block seo_links %}<link rel="canonical" href="{{ SITE_URL }}{{ request.path }}">
     <link rel="alternate" hreflang="pt-br" href="{{ SITE_URL }}{{ pt_path }}">
     <link rel="alternate" hreflang="en" href="{{ SITE_URL }}{{ en_path }}">
-    <link rel="alternate" hreflang="x-default" href="{{ SITE_URL }}{{ pt_path }}">
+    <link rel="alternate" hreflang="x-default" href="{{ SITE_URL }}{{ pt_path }}">{% endblock %}
 
     <!-- Open Graph / compartilhamento em redes sociais -->
     <meta property="og:type" content="website">
@@ -24,9 +24,9 @@
     <meta property="og:title" content="{% block og_title %}{% trans 'Davi Oliveira, Engenheiro de Software | Dados | IA Aplicada' %}{% endblock %}">
     <meta property="og:description" content="{% block og_description %}{% trans 'Sistemas e APIs em Python, pipelines de dados confiáveis e IA aplicada a problemas reais de negócio.' %}{% endblock %}">
     <meta property="og:url" content="{{ SITE_URL }}{{ request.path }}">
-    <meta property="og:image" content="{{ SITE_URL }}{% static 'images/banner_site.png' %}">
+    {% block og_image %}<meta property="og:image" content="{{ SITE_URL }}{% static 'images/banner_site.png' %}">
     <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="600">
+    <meta property="og:image:height" content="600">{% endblock %}
     <meta name="twitter:card" content="summary_large_image">
     <script type="application/ld+json">
     {
@@ -61,7 +61,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261204-gallery">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261224-paginas">
     <!-- Ícone "d.": SVG nos navegadores atuais, PNG 32px de reserva e 180px para iPhone/iPad.
          O ?v= muda quando o ícone muda: navegadores guardam favicon por muito tempo. -->
     <link rel="icon" href="{% static 'images/favicon-32.png' %}?v=20261128-petroleo" type="image/png" sizes="32x32">
@@ -107,9 +107,9 @@
             </div>
         </div>
         <nav id="mobile-nav" class="mobile-nav" hidden aria-label="{% trans 'Menu móvel' %}">
-            <a href="{% url 'core:home' %}"{% if not is_curriculo %} aria-current="page"{% endif %}>Hub</a>
+            <a href="{% url 'core:home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>Hub</a>
             {% include "core/_section_links.html" %}
-            <a href="{% static 'docs/curriculo.pdf' %}" download="davi-oliveira-profile.pdf" data-resume-pdf>{% trans "Baixar currículo PDF" %}</a>
+            <a href="{% resume_url %}" download="{% resume_filename %}" data-resume-pdf>{% trans "Baixar currículo PDF" %}</a>
         </nav>
     </header>
 
@@ -172,7 +172,7 @@
 
     {% ui_strings %}
     {{ palette_projects|json_script:"palette-projects" }}
-    <script src="{% static 'js/main.js' %}?v=20261204-gallery"></script>
+    <script src="{% static 'js/main.js' %}?v=20261224-paginas"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

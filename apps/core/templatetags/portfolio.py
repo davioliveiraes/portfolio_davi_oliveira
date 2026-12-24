@@ -8,10 +8,14 @@ então nenhum conteúdo do admin vira HTML.
 import re
 
 from django import template
+from django.urls import reverse
 from django.utils.html import conditional_escape, json_script
 from django.utils.safestring import mark_safe
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
+from django.utils.translation import override
+
+from apps.core.links import RESUME_DOWNLOAD_NAME, resume_url
 
 register = template.Library()
 
@@ -68,9 +72,24 @@ def skill_symbol(icon):
     return DEFAULT_SKILL_SYMBOL
 
 
+@register.simple_tag(takes_context=True)
+def page_path(context, language):
+    """Endereço da página atual em outro idioma, sem query string. Um endereço
+    que não existe (página 404) leva ao início."""
+    match = context["request"].resolver_match
+    with override(language):
+        if match is None:
+            return reverse("core:home")
+        return reverse(match.view_name, args=match.args, kwargs=match.kwargs)
+
+
+register.simple_tag(resume_url)
+register.simple_tag(lambda: RESUME_DOWNLOAD_NAME, name="resume_filename")
+
+
 @register.simple_tag
 def ui_strings():
-    """Textos usados pelo JavaScript (paleta, terminal, filtros), traduzidos
+    """Textos usados pelo JavaScript (paleta, terminal, tema), traduzidos
     pelo i18n do Django e entregues como JSON seguro via json_script."""
     english = (get_language() or "").startswith("en")
     strings = {
@@ -90,8 +109,6 @@ def ui_strings():
         "switchLanguage": "Mudar para Português" if english else "Switch to English",
         "downloadResume": _("Baixar currículo PDF"),
         "noResults": _("Nenhum resultado. Tente outro termo."),
-        "projectOne": _("projeto"),
-        "projectMany": _("projetos"),
         "emailCopied": _("E-mail copiado."),
         "emailFallback": _("E-mail:"),
         "menuOpen": _("Abrir menu"),

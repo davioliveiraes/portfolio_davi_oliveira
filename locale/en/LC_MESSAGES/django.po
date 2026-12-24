@@ -292,9 +292,6 @@ msgstr "Download Resume"
 msgid "Alguns dos projetos que desenvolvi"
 msgstr "Some of the projects I have built"
 
-msgid "Todos"
-msgstr "All"
-
 msgid "Estrelas no GitHub"
 msgstr "GitHub stars"
 
@@ -316,15 +313,6 @@ msgstr "About Me"
 
 msgid "IA Aplicada"
 msgstr "Applied AI"
-
-msgid "Projetos Técnicos"
-msgstr "Technical Projects"
-
-msgid "Soluções Empresariais"
-msgstr "Business Solutions"
-
-msgid "Sites & Landing Pages"
-msgstr "Sites & Landing Pages"
 
 msgid "Nenhum projeto nessa categoria ainda — em breve!"
 msgstr "No projects in this category yet — coming soon!"
@@ -453,9 +441,6 @@ msgstr "What I build with"
 
 msgid "O que eu construí"
 msgstr "What I have built"
-
-msgid "Nenhum projeto nesta categoria ainda."
-msgstr "No projects in this category yet."
 
 msgid "Formação e certificações"
 msgstr "Education and certifications"
@@ -1102,25 +1087,10 @@ msgstr "solutions."
 msgid "Uma seleção de sistemas, pipelines de dados e aplicações com IA que conectam tecnologia e negócio."
 msgstr "A selection of systems, data pipelines, and AI applications connecting technology and business."
 
-msgid "Filtrar projetos"
-msgstr "Filter projects"
-
-msgid "Empresariais"
-msgstr "Business"
-
-msgid "Técnicos"
-msgstr "Technical"
-
-msgid "Sites & landing pages"
-msgstr "Sites & landing pages"
-
 msgid "%(counter)s projeto"
 msgid_plural "%(counter)s projetos"
 msgstr[0] "%(counter)s project"
 msgstr[1] "%(counter)s projects"
-
-msgid "Ver detalhes de %(name)s"
-msgstr "View details for %(name)s"
 
 msgid "Ver projeto"
 msgstr "View project"
@@ -1133,12 +1103,6 @@ msgstr "View code on GitHub"
 
 msgid "Visitar site"
 msgstr "Visit site"
-
-msgid "Projeto empresarial"
-msgstr "Business project"
-
-msgid "Projeto empresarial. Entre em contato para conhecer o trabalho."
-msgstr "Business project. Get in touch to learn more."
 
 msgid "Projetos em breve."
 msgstr "Projects coming soon."
@@ -1248,12 +1212,6 @@ msgstr "Switch to dark theme"
 msgid "Nenhum resultado. Tente outro termo."
 msgstr "No results. Try another term."
 
-msgid "projeto"
-msgstr "project"
-
-msgid "projetos"
-msgstr "projects"
-
 msgid "E-mail copiado."
 msgstr "Email copied."
 
@@ -1359,8 +1317,11 @@ msgstr "Gallery"
 msgid "Galeria (EN)"
 msgstr "Gallery (EN)"
 
-msgid "Abrir imagem em tamanho real"
-msgstr "Open full-size image"
+msgid "Ampliar imagem"
+msgstr "Enlarge image"
+
+msgid "Imagem ampliada"
+msgstr "Enlarged image"
 
 msgid "Telas do projeto"
 msgstr "Project screens"
@@ -1374,3 +1335,54 @@ msgstr "View demo"
 
 msgid "Engenheiro de Software, Dados e IA"
 msgstr "Software, Data & AI Engineer"
+
+msgid "Soluções"
+msgstr "Solutions"
+
+msgid "Estudos"
+msgstr "Studies"
+
+msgid "Repositórios de prática"
+msgstr "Practice repositories"
+
+msgid "Como funciona"
+msgstr "How it works"
+
+msgid "Como funciona (EN)"
+msgstr "How it works (EN)"
+
+msgid "Decisões técnicas"
+msgstr "Technical decisions"
+
+msgid "Decisões técnicas (EN)"
+msgstr "Technical decisions (EN)"
+
+msgid "Estudos em destaque"
+msgstr "Featured studies"
+
+msgid "Estudos em destaque (EN)"
+msgstr "Featured studies (EN)"
+
+msgid "Próximo projeto"
+msgstr "Next project"
+
+msgid "Endereço"
+msgstr "Address"
+
+msgid "Nota sobre o código"
+msgstr "Note about the code"
+
+msgid "Nota sobre o código (EN)"
+msgstr "Note about the code (EN)"
+
+msgid "Erro 404"
+msgstr "Error 404"
+
+msgid "Página não encontrada"
+msgstr "Page not found"
+
+msgid "O endereço pode ter mudado ou ter sido digitado errado. Você pode continuar por aqui:"
+msgstr "The address may have changed or been mistyped. You can continue from here:"
+
+msgid "Ir para o início"
+msgstr "Go to the home page"

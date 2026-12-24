@@ -50,6 +50,7 @@ O conteúdo do site (projetos, experiências, habilidades e certificações) fic
 make test    # suíte de testes
 make cov     # testes com relatório de cobertura
 make lint    # black + isort, como no CI
+make curriculo # PDFs do currículo (português e inglês), a partir de docs/curriculo/
 ```
 
 O CI roda formatação, checagem de migrações pendentes e a suíte de testes a cada push e pull request.

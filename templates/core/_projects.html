@@ -1,4 +1,4 @@
-{% load i18n portfolio %}
+{% load i18n %}
 <section class="section" id="projetos" aria-labelledby="projects-title">
     <div class="section-heading">
         <div>
@@ -8,57 +8,38 @@
         <p>{% trans "Uma seleção de sistemas, pipelines de dados e aplicações com IA que conectam tecnologia e negócio." %}</p>
     </div>
 
-    {% if projects %}
-    <div class="filters" id="projectFilters" role="group" aria-label="{% trans 'Filtrar projetos' %}">
-        <button type="button" class="filter active" data-filter="all" aria-pressed="true">{% trans "Todos" %}</button>
-        {% for filter in filters %}
-        <button type="button" class="filter" data-filter="{{ filter.value }}" aria-pressed="false">{{ filter.label }}</button>
-        {% endfor %}
-        <span class="project-count" id="projectCount" role="status" aria-live="polite">{% blocktrans count counter=projects|length %}{{ counter }} projeto{% plural %}{{ counter }} projetos{% endblocktrans %}</span>
-    </div>
-
-    <div class="carousel" data-carousel>
-    <div class="carousel-track projects-track" id="projectsTrack" tabindex="0" role="region" aria-roledescription="{% trans 'carrossel' %}" aria-label="{% trans 'Projetos' %}">
-        {% for project in projects %}
-        <article class="project" id="projeto-{{ project.pk }}" data-category="{{ project.category }}">
-            <button type="button" class="project-image" data-project="projeto-{{ project.pk }}" aria-haspopup="dialog" aria-label="{% blocktrans with name=project.title_i18n %}Ver detalhes de {{ name }}{% endblocktrans %}">
-                {% include "core/_project_media.html" %}
-                <span class="image-action" aria-hidden="true">{% trans "Ver projeto" %} +</span>
-            </button>
-            <div class="project-body">
-                <p class="eyebrow">{{ project.get_category_display }}</p>
-                <h3><button type="button" class="project-title" data-project="projeto-{{ project.pk }}" aria-haspopup="dialog">{{ project.title_i18n|accent }}</button></h3>
-                <p>{{ project.description_i18n }}</p>
-                {% if project.tag_list %}
-                <ul class="tags" aria-label="{% trans 'Tecnologias' %}">{% for tag in project.tag_list %}<li>{{ tag }}</li>{% endfor %}</ul>
-                {% endif %}
-                {% include "core/_project_links.html" %}
-            </div>
-            {# Conteúdo do modal de detalhes, renderizado e escapado pelo Django #}
-            <template id="tpl-projeto-{{ project.pk }}">
-                {% if project.gallery_list %}
-                {% include "core/_project_gallery.html" %}
-                {% else %}
-                <div class="modal-project-media">{% include "core/_project_media.html" %}</div>
-                {% endif %}
-                <div class="modal-project-body">
-                    <p class="eyebrow">{{ project.get_category_display }}</p>
-                    <h2 id="project-dialog-title">{{ project.title_i18n|accent }}</h2>
-                    <p>{{ project.description_i18n }}</p>
-                    {% if project.tag_list %}
-                    <ul class="tags" aria-label="{% trans 'Tecnologias' %}">{% for tag in project.tag_list %}<li>{{ tag }}</li>{% endfor %}</ul>
-                    {% endif %}
-                    {% include "core/_project_readme.html" %}
-                    {% include "core/_project_links.html" with modal=True %}
-                </div>
-            </template>
-        </article>
-        {% endfor %}
-    </div>
-    {% include "core/_carousel_controls.html" %}
-    </div>
-    <p class="empty-state" id="projectsEmpty" hidden>{% trans "Nenhum projeto nesta categoria ainda." %}</p>
-    {% else %}
+    {% if not projects %}
     <p class="empty-state">{% trans "Projetos em breve." %}</p>
+    {% endif %}
+
+    {% if solutions %}
+    {# No desktop, o palco fica fixo e a rolagem para baixo passa os cards #}
+    <div class="carousel" data-carousel data-carousel-pin>
+    <div class="carousel-stage">
+    <div class="group-heading">
+        <h3>{% trans "Soluções" %}</h3>
+        <span class="muted">{% blocktrans count counter=solutions|length %}{{ counter }} projeto{% plural %}{{ counter }} projetos{% endblocktrans %}</span>
+        {% include "core/_carousel_controls.html" %}
+    </div>
+    <div class="carousel-track projects-track" tabindex="0" role="region" aria-roledescription="{% trans 'carrossel' %}" aria-label="{% trans 'Soluções' %}">
+        {% for project in solutions %}
+        {% include "core/_project_card.html" %}
+        {% endfor %}
+    </div>
+    <div class="carousel-progress" aria-hidden="true" hidden><span></span></div>
+    </div>
+    </div>
+    {% endif %}
+
+    {% if studies %}
+    <div class="group-heading studies-heading">
+        <h3>{% trans "Estudos" %}</h3>
+        <span class="muted">{% trans "Repositórios de prática" %}</span>
+    </div>
+    <div class="studies-grid">
+        {% for project in studies %}
+        {% include "core/_project_card.html" %}
+        {% endfor %}
+    </div>
     {% endif %}
 </section>

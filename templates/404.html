@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block body_class %}resume{% endblock %}
+
+{% block title %}{% trans "Página não encontrada" %} - Davi Oliveira{% endblock %}
+{# Endereço que não existe: sem canonical nem versões por idioma #}
+{% block seo_links %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+<section class="project-page not-found" aria-labelledby="not-found-title">
+    <header class="project-hero">
+        <p class="eyebrow">{% trans "Erro 404" %}</p>
+        <h1 id="not-found-title">{% trans "Página não encontrada" %}</h1>
+        <p class="hero-lead">{% trans "O endereço pode ter mudado ou ter sido digitado errado. Você pode continuar por aqui:" %}</p>
+        <div class="hero-actions">
+            <a class="button solid" href="{% url 'core:curriculo' %}#projetos">{% trans "Ver projetos" %}</a>
+            <a class="button outline" href="{% url 'core:home' %}">{% trans "Ir para o início" %}</a>
+        </div>
+    </header>
+    {% if solutions %}
+    <div class="project-sheet">
+        <section>
+            <h2 class="eyebrow">{% trans "Soluções" %}</h2>
+            <ul class="study-list">
+                {% for project in solutions %}
+                <li>
+                    <h3><a href="{{ project.get_absolute_url }}">{{ project.title_i18n }}</a></h3>
+                    <p>{{ project.description_i18n }}</p>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

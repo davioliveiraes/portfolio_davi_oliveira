@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from django.templatetags.static import static
 from django.urls import reverse
+from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 
 # Ícones SVG disponíveis no template do hub (core/_hub_icon.html)
@@ -20,8 +21,15 @@ HUB_ICONS = (
     "youtube",
 )
 
-# Nome do arquivo baixado: o mesmo do botão de currículo do cabeçalho
-RESUME_DOWNLOAD_NAME = "davi-oliveira-profile.pdf"
+# Nome do arquivo baixado, em todos os botões e nos dois idiomas
+RESUME_DOWNLOAD_NAME = "davi-oliveira.pdf"
+
+
+def resume_url() -> str:
+    """O PDF do currículo no idioma da página. O arquivo tem o nome que a pessoa
+    baixa: o runserver manda o nome real, que vale mais que o do link."""
+    english = (get_language() or "").startswith("en")
+    return static(f"docs/{'en/' if english else ''}{RESUME_DOWNLOAD_NAME}")
 
 
 @dataclass(frozen=True)
@@ -58,7 +66,7 @@ def get_hub_links() -> list[HubLink]:
             HubLink(title=_("Projetos"), url=f"{curriculo}#projetos", icon="layers"),
             HubLink(
                 title=_("Baixar currículo PDF"),
-                url=static("docs/curriculo.pdf"),
+                url=resume_url(),
                 icon="download",
                 download=RESUME_DOWNLOAD_NAME,
             ),

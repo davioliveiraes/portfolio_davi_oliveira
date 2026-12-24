@@ -1,4 +1,6 @@
 from django.db import models
+from django.urls import reverse
+from django.utils.text import slugify
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
@@ -11,6 +13,17 @@ class TranslatableMixin:
         if (get_language() or "").startswith("en"):
             return getattr(self, f"{field}_en") or getattr(self, field)
         return getattr(self, field)
+
+    def i18n_rows(self, field, *names):
+        """Lê um campo de várias linhas no formato "a | b | c" como uma lista de
+        dicionários com as chaves `names`. Linhas sem o primeiro valor somem."""
+        rows = []
+        for line in self.i18n(field).splitlines():
+            values = [value.strip() for value in line.split("|", len(names) - 1)]
+            if values[0]:
+                values += [""] * (len(names) - len(values))
+                rows.append(dict(zip(names, values)))
+        return rows
 
 
 class Contact(models.Model):
@@ -86,18 +99,26 @@ class Skill(TranslatableMixin, models.Model):
 
 class Project(TranslatableMixin, models.Model):
     class Category(models.TextChoices):
-        TECNICO = "tecnico", _("Projetos Técnicos")
-        EMPRESARIAL = "empresarial", _("Soluções Empresariais")
-        SITES = "sites", _("Sites & Landing Pages")
+        # A ordem daqui é a ordem dos blocos no site
+        SOLUCAO = "solucao", _("Soluções")
+        ESTUDO = "estudo", _("Estudos")
 
     category = models.CharField(
         _("Categoria"),
         max_length=20,
         choices=Category.choices,
-        default=Category.TECNICO,
+        default=Category.SOLUCAO,
     )
     title = models.CharField(_("Título"), max_length=150)
     title_en = models.CharField(_("Título (EN)"), max_length=150, blank=True)
+    slug = models.SlugField(
+        _("Endereço"),
+        max_length=160,
+        unique=True,
+        blank=True,
+        help_text="Endereço da página: /projetos/<endereço>/. Vazio: sai do título. "
+        "Mudar depois de publicado quebra os links já compartilhados.",
+    )
     description = models.TextField(_("Descrição"))
     description_en = models.TextField(_("Descrição (EN)"), blank=True)
     tags = models.CharField(
@@ -114,37 +135,69 @@ class Project(TranslatableMixin, models.Model):
         "Ideal 2:1 (920x460); outras proporções são cortadas pelo card. "
         "Vazio: o card usa a capa neutra (projeto sem interface).",
     )
-    # Galeria: só no modal. Substitui a capa ali; o card continua com a capa.
+    # Galeria: só na página do projeto, no lugar da capa; o card fica com a capa.
     gallery = models.TextField(
         _("Galeria"),
         blank=True,
-        help_text="Telas extras para o modal, uma por linha: caminho em static/ | "
+        help_text="Telas da página do projeto, uma por linha: caminho em static/ | "
         "legenda. Ex.: images/projects/apex-reports-login.webp | Tela de login. "
-        "Ideal 2:1 (1440x720). Vazio: o modal mostra só a capa.",
+        "Ideal 2:1 (1440x720). Vazio: a página mostra só a capa.",
     )
     gallery_en = models.TextField(
         _("Galeria (EN)"),
         blank=True,
         help_text="Mesmas linhas com a legenda em inglês. Vazio: usa a galeria PT.",
     )
-    # Mini README: só aparece no modal de detalhes, nunca no card. Cada bloco
-    # vazio some do modal; sem nenhum, o modal fica como antes.
+    code_note = models.CharField(
+        _("Nota sobre o código"),
+        max_length=255,
+        blank=True,
+        help_text="Aparece ao lado dos botões da página. Ex.: por que o "
+        "repositório é privado.",
+    )
+    code_note_en = models.CharField(
+        _("Nota sobre o código (EN)"), max_length=255, blank=True
+    )
+    # Blocos da página do projeto, nunca do card. Bloco vazio não aparece.
     context = models.TextField(
         _("Contexto"),
         blank=True,
-        help_text="Para quem e por que o projeto existe. Aparece no modal.",
+        help_text="Para quem e por que o projeto existe.",
     )
     context_en = models.TextField(_("Contexto (EN)"), blank=True)
     problem = models.TextField(
         _("Problema"), blank=True, help_text="O que precisava ser resolvido."
     )
     problem_en = models.TextField(_("Problema (EN)"), blank=True)
+    flow = models.TextField(
+        _("Como funciona"),
+        blank=True,
+        help_text="Etapas do fluxo, uma por linha: etapa | explicação curta.",
+    )
+    flow_en = models.TextField(_("Como funciona (EN)"), blank=True)
+    highlights = models.TextField(
+        _("Decisões técnicas"),
+        blank=True,
+        help_text="Uma por linha: decisão | por que ela importa.",
+    )
+    highlights_en = models.TextField(_("Decisões técnicas (EN)"), blank=True)
     solution = models.TextField(
         _("Solução"),
         blank=True,
         help_text="O que foi construído para resolver. Um ponto por linha.",
     )
     solution_en = models.TextField(_("Solução (EN)"), blank=True)
+    studies = models.TextField(
+        _("Estudos em destaque"),
+        blank=True,
+        help_text="Para coleções, um por linha: pasta no repositório | título | "
+        "o que foi praticado.",
+    )
+    studies_en = models.TextField(
+        _("Estudos em destaque (EN)"),
+        blank=True,
+        help_text="Mesmas linhas em inglês. Vazio: usa a lista PT.",
+    )
     skills = models.CharField(
         _("Habilidades"),
         max_length=255,
@@ -168,6 +221,22 @@ class Project(TranslatableMixin, models.Model):
 
     def __str__(self):
         return self.title
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = self._free_slug()
+        super().save(*args, **kwargs)
+
+    def _free_slug(self):
+        """Slug a partir do título, com sufixo numérico se já estiver em uso."""
+        base = slugify(self.title)[:150] or "projeto"
+        slug, number = base, 2
+        while Project.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+            slug, number = f"{base}-{number}", number + 1
+        return slug
+
+    def get_absolute_url(self):
+        return reverse("core:projeto", args=[self.slug])
 
     @property
     def title_i18n(self):
@@ -199,23 +268,32 @@ class Project(TranslatableMixin, models.Model):
 
     @property
     def gallery_list(self):
-        """Telas da galeria do modal: [{"src": caminho em static/, "caption": ...}]."""
-        items = []
-        for line in self.i18n("gallery").splitlines():
-            src, _sep, caption = line.partition("|")
-            if src.strip():
-                items.append({"src": src.strip(), "caption": caption.strip()})
-        return items
+        """Telas da galeria: [{"src": caminho em static/, "caption": ...}]."""
+        return self.i18n_rows("gallery", "src", "caption")
 
     @property
-    def has_readme(self):
-        """Há algum bloco do mini README preenchido para mostrar no modal."""
-        return bool(
-            self.context_i18n
-            or self.problem_i18n
-            or self.solution_list
-            or self.skill_list
-        )
+    def code_note_i18n(self):
+        return self.i18n("code_note").strip()
+
+    @property
+    def flow_list(self):
+        return self.i18n_rows("flow", "step", "detail")
+
+    @property
+    def highlight_list(self):
+        return self.i18n_rows("highlights", "title", "detail")
+
+    @property
+    def study_list(self):
+        """Estudos da coleção, cada um com o link da sua pasta no GitHub."""
+        studies = self.i18n_rows("studies", "path", "title", "detail")
+        for study in studies:
+            study["url"] = (
+                f"{self.github_url.rstrip('/')}/tree/HEAD/{study['path']}"
+                if self.github_url
+                else ""
+            )
+        return studies
 
     @property
     def live_is_demo(self):

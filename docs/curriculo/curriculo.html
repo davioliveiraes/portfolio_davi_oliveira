@@ -1,75 +1,15 @@
 <!DOCTYPE html>
 <!--
-  Fonte do currículo publicado em static/docs/curriculo.pdf.
-  Para regenerar o PDF (A4, uma página), a partir da raiz do projeto:
-
-  "C:/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu \
-    --no-pdf-header-footer --print-to-pdf="static/docs/curriculo.pdf" \
-    "file:///C:/Users/Davil/portfolio_davi_oliveira/docs/curriculo/curriculo.html"
+  Fonte do currículo publicado em static/docs/davi-oliveira.pdf (A4, uma página).
+  A versão em inglês é resume-en.html: mudou um, mude o outro.
+  Para regenerar os dois PDFs: make curriculo
 -->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <title>Davi de Lima Oliveira - Currículo</title>
 <meta name="author" content="Davi de Lima Oliveira">
-<style>
-    /* Estilo do currículo original (Carlito/Calibri, azul-marinho, títulos
-       espaçados com filete), um pouco mais arejado para ocupar a página. */
-    @page { size: A4; margin: 14mm 15mm 13mm; }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; }
-    :root { --ink: #1a1a1a; --navy: #1f3b66; --muted: #6e6e6e; --rule: #cfcfcf; }
-    body {
-        font-family: Carlito, Calibri, sans-serif;
-        font-size: 8.6pt;
-        line-height: 1.33;
-        color: var(--ink);
-    }
-    p { margin: 0; }
-
-    header { padding-bottom: 7pt; border-bottom: 0.6pt solid var(--rule); margin-bottom: 9pt; }
-    header h1 { font-size: 17.5pt; line-height: 1.1; margin: 0 0 3pt; color: #111; }
-    header .title { color: var(--navy); font-weight: 700; font-size: 9.6pt; margin-bottom: 2pt; }
-    header .contact { color: var(--muted); font-size: 8.3pt; line-height: 1.35; }
-
-    .summary { margin-bottom: 2pt; }
-
-    h2 {
-        font-size: 8.3pt;
-        font-weight: 700;
-        letter-spacing: 0.15em;
-        text-transform: uppercase;
-        color: var(--navy);
-        margin: 10pt 0 4.5pt;
-        padding-bottom: 2.5pt;
-        border-bottom: 1pt solid var(--navy);
-    }
-
-    .label { color: var(--navy); font-weight: 700; margin-right: 5pt; }
-    .lines p { margin-bottom: 2pt; }
-    .lines p:last-child { margin-bottom: 0; }
-
-    .job { margin-bottom: 5pt; }
-    .job:last-child { margin-bottom: 0; }
-    .job-head, .edu { display: flex; justify-content: space-between; gap: 12pt; }
-    .job-head strong, .edu strong { color: #111; }
-    .org, .when { color: var(--muted); }
-    .org { margin-left: 4pt; }
-    .when { white-space: nowrap; }
-    .job ul { list-style: none; margin: 1pt 0 0; padding: 0; }
-    /* O travessão fica no fluxo do texto (sem position) para que leitores
-       de PDF e ATS extraiam cada marcador junto da sua linha. */
-    .job li { padding-left: 11pt; text-indent: -9pt; }
-    .job li::before { content: "–\2002"; }
-
-    .projects p { margin-bottom: 2pt; }
-    .projects strong { color: #111; margin-right: 5pt; }
-    .stack { color: var(--navy); }
-
-    .edu { margin-bottom: 1.5pt; }
-
-    .languages { display: flex; gap: 22pt; }
-</style>
+<link rel="stylesheet" href="curriculo.css">
 </head>
 <body>
 <header>
@@ -138,7 +78,7 @@
 
 <h2>Projetos selecionados</h2>
 <div class="projects">
-    <p><strong>Apex Reports</strong> Relatórios PDF do Meta Ads com KPIs em Python, IA na redação e quase 2 mil testes · <span class="stack">Django, React, PostgreSQL, OpenAI</span></p>
+    <p><strong>Apex Reports</strong> Relatórios PDF do Meta Ads com KPIs em Python, IA conferida por código e 3 mil testes · <span class="stack">Django, React, PostgreSQL, OpenAI</span></p>
     <p><strong>Atalho Prancheta</strong> Encurtador de links com destino editável, QR Code, métricas de cliques e 280 testes · <span class="stack">Django, DRF, PostgreSQL, Redis</span></p>
     <p><strong>E-commerce iBeize</strong> Storefront customizado com integração contínua de catálogo e pedidos ao ERP · <span class="stack">NuvemShop, GoTemplate, GestãoClick</span></p>
 </div>
