@@ -198,11 +198,6 @@
     // O trilho é uma rolagem horizontal de verdade com scroll-snap: toque e
     // trackpad funcionam nativamente. Aqui entram o arrasto com mouse, as setas,
     // o teclado (← →), a barra de progresso e o contador.
-    // Com [data-carousel-pin], no desktop, o palco fica fixo e a rolagem para
-    // baixo passa os cards. Nesse modo a posição da página manda no trilho:
-    // setas, arrasto, teclado e foco rolam a página, e o trilho acompanha.
-    const PIN_RATIO = 0.8; // px de página por px de trilho
-    const pinQuery = window.matchMedia('(min-width: 981px) and (hover: hover) and (pointer: fine)');
     const pad = (number) => String(number).padStart(2, '0');
 
     function initCarousel(root) {
@@ -214,9 +209,6 @@
         const progress = $('.carousel-progress span', root);
         const counter = $('.carousel-count', root);
         const progressBar = $('.carousel-progress', root);
-        const stage = root.hasAttribute('data-carousel-pin') ? $('.carousel-stage', root) : null;
-        let pin = null; // { top, travel } enquanto o palco está fixo
-        let ownLeft = 0; // última posição do trilho escrita pela página
 
         const slides = () => Array.from(track.children);
         const maxScroll = () => Math.max(0, track.scrollWidth - track.clientWidth);
@@ -277,50 +269,10 @@
             }
         }
 
-        function scrollToIndex(index, behavior = scrollBehavior()) {
+        function scrollToIndex(index) {
             const list = positions();
             if (!list.length) return;
-            const target = list[Math.max(0, Math.min(list.length - 1, index))];
-            if (pin) window.scrollTo({ top: pageTopFor(target), behavior });
-            else track.scrollTo({ left: target, behavior });
-        }
-
-        // Rolagem da página em que o trilho fica na posição x
-        const pageTopFor = (x) => root.getBoundingClientRect().top + window.scrollY - pin.top
-            + (x / (maxScroll() || 1)) * pin.travel;
-
-        // Página → trilho
-        function followPage() {
-            if (!pin) return;
-            const done = Math.max(0, Math.min(1, (pin.top - root.getBoundingClientRect().top) / pin.travel));
-            track.scrollLeft = done * maxScroll();
-            ownLeft = track.scrollLeft;
-        }
-
-        // Liga ou desliga o palco fixo conforme a tela. Só fixa quando o palco
-        // inteiro cabe abaixo do cabeçalho; senão, fica o carrossel comum.
-        function layoutPin() {
-            if (!stage) return;
-            const wasPinned = Boolean(pin);
-            pin = null;
-            const allowed = pinQuery.matches && !reducedMotion.matches && maxScroll() > 2;
-            root.classList.toggle('is-pinned', allowed);
-            if (allowed) {
-                const header = $('.header');
-                const headerHeight = header ? header.offsetHeight : 0;
-                const free = window.innerHeight - headerHeight - stage.offsetHeight;
-                if (free >= 16) {
-                    const travel = Math.round(maxScroll() * PIN_RATIO);
-                    pin = { top: Math.round(headerHeight + free / 2), travel };
-                    root.style.setProperty('--pin-top', pin.top + 'px');
-                    root.style.setProperty('--pin-length', stage.offsetHeight + travel + 'px');
-                    followPage();
-                } else {
-                    root.classList.remove('is-pinned');
-                }
-            }
-            if (wasPinned && !pin) track.scrollLeft = ownLeft;
-            update();
+            track.scrollTo({ left: list[Math.max(0, Math.min(list.length - 1, index))], behavior: scrollBehavior() });
         }
 
         // As setas avançam uma "página": todos os slides inteiros à vista
@@ -347,7 +299,7 @@
         track.addEventListener('pointerdown', (event) => {
             if (event.pointerType !== 'mouse' || event.button !== 0 || maxScroll() <= 2) return;
             drag = {
-                id: event.pointerId, startX: event.clientX, startLeft: track.scrollLeft, startY: 0, moved: false,
+                id: event.pointerId, startX: event.clientX, startLeft: track.scrollLeft, moved: false,
             };
         });
 
@@ -357,26 +309,11 @@
             if (!drag.moved) {
                 if (Math.abs(dx) < 6) return;
                 drag.moved = true;
-                // Fora do trecho fixo, o arrasto primeiro leva a página até ele
-                if (pin) drag.startY = pageTopFor(drag.startLeft);
                 track.setPointerCapture(event.pointerId);
                 track.classList.add('is-dragging');
             }
-            if (pin) {
-                const from = pageTopFor(0);
-                const top = Math.max(from, Math.min(from + pin.travel, drag.startY - dx * (pin.travel / maxScroll())));
-                window.scrollTo({ top, behavior: 'instant' });
-            } else {
-                track.scrollLeft = drag.startLeft - dx;
-            }
+            track.scrollLeft = drag.startLeft - dx;
         });
-
-        // Gesto horizontal no trackpad: no palco fixo, também rola a página
-        track.addEventListener('wheel', (event) => {
-            if (!pin || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
-            event.preventDefault();
-            window.scrollBy({ top: event.deltaX * PIN_RATIO, behavior: 'instant' });
-        }, { passive: false });
 
         function endDrag(event) {
             if (!drag || event.pointerId !== drag.id) return;
@@ -420,38 +357,14 @@
             ticking = true;
             requestAnimationFrame(() => {
                 ticking = false;
-                // O navegador moveu o trilho sozinho (Tab, busca na página ou
-                // #projeto-<id>): a página vai para a posição equivalente
-                if (pin && Math.abs(track.scrollLeft - ownLeft) > 2) {
-                    ownLeft = track.scrollLeft;
-                    window.scrollTo({ top: pageTopFor(ownLeft), behavior: 'instant' });
-                }
                 update();
             });
         }, { passive: true });
 
-        if (stage) {
-            window.addEventListener('scroll', followPage, { passive: true });
-            window.addEventListener('resize', layoutPin);
-            pinQuery.addEventListener('change', layoutPin);
-            reducedMotion.addEventListener('change', layoutPin);
-        }
-        // Link direto para um card (#projeto-<id>): com o palco fixo, o salto
-        // do navegador não alcança os cards fora da vista
-        function goToHashCard() {
-            const index = location.hash ? slides().findIndex((slide) => '#' + slide.id === location.hash) : -1;
-            if (pin && index !== -1) scrollToIndex(index, 'instant');
-        }
-
-        const refresh = stage ? layoutPin : update;
-        if ('ResizeObserver' in window) new ResizeObserver(refresh).observe(track);
-        else window.addEventListener('resize', refresh);
-        window.addEventListener('load', refresh);
-        refresh();
-        if (stage) {
-            window.addEventListener('hashchange', goToHashCard);
-            window.addEventListener('load', () => requestAnimationFrame(goToHashCard));
-        }
+        if ('ResizeObserver' in window) new ResizeObserver(update).observe(track);
+        else window.addEventListener('resize', update);
+        window.addEventListener('load', update);
+        update();
     }
 
     $$('[data-carousel]').forEach(initCarousel);

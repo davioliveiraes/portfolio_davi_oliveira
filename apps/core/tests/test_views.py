@@ -259,9 +259,10 @@ class TestCurriculoPage:
             assert heading.count('aria-label="Anterior"') == 1
             assert heading.count('aria-label="Próximo"') == 1
             assert carousel.count('class="carousel-progress"') == 1
-        # Só Soluções fixa a página durante a rolagem
-        assert carousels[0].startswith(" data-carousel-pin>")
-        assert html.count("data-carousel-pin") == 1
+            assert carousel.startswith(">")
+        # Os três funcionam do mesmo jeito: nenhum fixa a página
+        assert "data-carousel-pin" not in html
+        assert "carousel-stage" not in html
         assert 'class="timeline" data-timeline' in html
         assert 'class="skills-grid"' in html
         assert 'class="education-grid"' in html

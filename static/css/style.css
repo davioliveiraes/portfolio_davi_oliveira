@@ -749,33 +749,6 @@ html:not(.js) .carousel-track {
     -webkit-user-drag: none;
 }
 
-/* Rolagem para baixo passa os cards: o palco fica fixo enquanto o carrossel,
-   mais alto que ele (--pin-length), atravessa a tela. O JS só liga .is-pinned
-   com mouse, tela a partir de 981px e altura para o palco inteiro. */
-.carousel.is-pinned {
-    height: var(--pin-length);
-}
-
-.carousel.is-pinned .carousel-stage {
-    position: sticky;
-    top: var(--pin-top);
-}
-
-.carousel.is-pinned .carousel-track {
-    overflow-x: hidden;
-    scroll-snap-type: none;
-    scroll-behavior: auto;
-}
-
-/* Em notebook baixo, a imagem encolhe para o card caber sem corte */
-.carousel.is-pinned .project-image {
-    max-height: max(160px, 100svh - 440px);
-}
-
-.carousel.is-pinned .project-image img {
-    object-position: top;
-}
-
 .carousel-controls {
     display: flex;
     align-items: center;
@@ -2810,13 +2783,13 @@ dialog::backdrop {
     }
 
     /* Título em cima; total e setas dividem a linha de baixo */
-    .studies-heading,
+    .group-heading,
     .cert-heading {
         flex-wrap: wrap;
         gap: 6px 16px;
     }
 
-    .studies-heading h3,
+    .group-heading h3,
     .cert-heading h3 {
         flex-basis: 100%;
     }
@@ -2990,14 +2963,6 @@ dialog::backdrop {
     .carousel-progress,
     .timeline-line {
         display: none !important;
-    }
-
-    .carousel.is-pinned {
-        height: auto;
-    }
-
-    .carousel.is-pinned .carousel-stage {
-        position: static;
     }
 
     .timeline {

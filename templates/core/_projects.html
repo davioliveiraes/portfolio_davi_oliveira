@@ -13,9 +13,7 @@
     {% endif %}
 
     {% if solutions %}
-    {# No desktop, o palco fica fixo e a rolagem para baixo passa os cards #}
-    <div class="carousel" data-carousel data-carousel-pin>
-    <div class="carousel-stage">
+    <div class="carousel" data-carousel>
     <div class="group-heading">
         <h3>{% trans "Soluções" %}</h3>
         <span class="muted">{% blocktrans count counter=solutions|length %}{{ counter }} projeto{% plural %}{{ counter }} projetos{% endblocktrans %}</span>
@@ -28,11 +26,9 @@
     </div>
     <div class="carousel-progress" aria-hidden="true" hidden><span></span></div>
     </div>
-    </div>
     {% endif %}
 
     {% if collections %}
-    {# Sem data-carousel-pin: só Soluções fixa a página #}
     <div class="carousel" data-carousel>
     <div class="group-heading studies-heading">
         <h3>{% trans "Estudos" %}</h3>

@@ -6,7 +6,7 @@ do protótipo, está em `design-system-aprovado/`.
 
 ## Princípios
 
-1. Nenhum conteúdo fica preso dentro de um card. Soluções, Estudos e Cursos são carrosséis (decisão de 26/12/2026); só Soluções fixa a página e passa os cards com a rolagem para baixo. Experiência é uma linha do tempo, e habilidades e formação ficam em grade. Nada rola por dentro de um card.
+1. Nenhum conteúdo fica preso dentro de um card. Soluções, Estudos e Cursos são carrosséis e funcionam do mesmo jeito (decisão de 26/12/2026): a página rola normalmente, e os cards passam por setas, arrasto, toque ou teclado. Experiência é uma linha do tempo, e habilidades e formação ficam em grade. Nada rola por dentro de um card.
 2. Tipografia e espaço criam a hierarquia. Divisórias finas substituem cartões e sombras.
 3. Preto e branco dominam. O azul petróleo marca palavras-chave, estados e detalhes, nunca grandes superfícies. Ele substituiu o vermelho da aprovação em 28/11/2026; só os erros de formulário continuam em vermelho.
 4. Fotografia natural (`static/images/profile-editorial*.webp`), sem efeitos. O enquadramento muda só por CSS.
@@ -50,8 +50,7 @@ Corpo de 16px / 1.65. Raio de 2–3px nos controles e imagens e de 5px nos diál
 
 - O trilho (`.carousel-track`) é uma rolagem horizontal de verdade com `scroll-snap`. Toque e trackpad usam a rolagem nativa, o mouse arrasta via JS (pointer events) e o slide encaixa ao soltar.
 - Um clique simples continua abrindo o projeto ou o link. Depois de um arrasto, o clique de soltar é descartado.
-- Rolagem para baixo (`data-carousel-pin`, só em Soluções): com mouse, a partir de 981px, o palco (`.carousel-stage`) fica fixo e a rolagem da página passa os cards; depois do último, a página segue. A posição da página manda no trilho, então setas, arrasto, teclado, Tab e `#projeto-<id>` rolam a página. `PIN_RATIO`, em `main.js`, define quanto rolar por card.
-- O palco só fixa quando cabe inteiro abaixo do cabeçalho. Em notebook baixo a imagem do card encolhe; se nem assim couber, no toque ou com animações reduzidas, fica o carrossel comum.
+- Soluções, Estudos e Cursos usam o mesmo código e o mesmo comportamento; só muda quantos slides cabem por vista. A rolagem para baixo é sempre da página, e um carrossel não move o outro.
 - Controles: contador (`01–02 / 04`) e setas Anterior/Próximo ao lado do título, que avançam uma "página" e desabilitam nas pontas, e a barra de progresso abaixo dos cards. Só aparecem quando há o que rolar.
 - Teclado: o trilho é focável (`role="region"`, `aria-roledescription="carrossel"`), e ← → mudam de página. O Tab percorre os links dos slides, e o navegador traz o slide focado para a vista.
 - O link `#projeto-<id>` rola o trilho até o card.
