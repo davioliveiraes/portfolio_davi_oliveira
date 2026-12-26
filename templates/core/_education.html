@@ -29,18 +29,22 @@
         </article>
     </div>
     {% if certifications %}
+    <div class="carousel" data-carousel>
     <div class="cert-heading">
         <h3>{% trans "Cursos & certificações" %}</h3>
         {# Totais calculados a partir dos registros do admin #}
         <span class="muted">{% blocktrans count counter=certifications|length %}{{ counter }} certificação{% plural %}{{ counter }} certificações{% endblocktrans %}{% if certification_hours %} · {{ certification_hours }}h{% endif %}</span>
+        {% include "core/_carousel_controls.html" %}
     </div>
-    <div class="certs-grid">
+    <div class="carousel-track certs-track" tabindex="0" role="region" aria-roledescription="{% trans 'carrossel' %}" aria-label="{% trans 'Cursos & certificações' %}">
         {% for cert in certifications %}
         <article class="cert">
             <h4>{{ cert.name_i18n|accent }}</h4>
             <p>{{ cert.institution }}{% if cert.hours %}<span>{{ cert.hours }}h</span>{% endif %}</p>
         </article>
         {% endfor %}
+    </div>
+    <div class="carousel-progress" aria-hidden="true" hidden><span></span></div>
     </div>
     {% endif %}
 </section>

@@ -1,0 +1,10 @@
+{% load i18n %}
+{# Card de estudo, só com texto. O título leva ao código no GitHub. #}
+<article class="study">
+    <p class="study-collection">{{ study.collection }}</p>
+    <h4>{% if study.url %}<a href="{{ study.url }}" target="_blank" rel="noopener">{{ study.title }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>{% else %}{{ study.title }}{% endif %}</h4>
+    {% if study.detail %}<p>{{ study.detail }}</p>{% endif %}
+    {% if study.tags %}
+    <ul class="tags" aria-label="{% trans 'Tecnologias' %}">{% for tag in study.tags %}<li>{{ tag }}</li>{% endfor %}</ul>
+    {% endif %}
+</article>

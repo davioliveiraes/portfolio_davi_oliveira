@@ -190,8 +190,9 @@ class Project(TranslatableMixin, models.Model):
     studies = models.TextField(
         _("Estudos em destaque"),
         blank=True,
-        help_text="Para coleções, um por linha: pasta no repositório | título | "
-        "o que foi praticado.",
+        help_text="Para coleções, um por linha: pasta no repositório ou URL | "
+        "título | o que foi praticado | tecnologias separadas por vírgula "
+        "(opcional). Os primeiros entram no carrossel de Estudos.",
     )
     studies_en = models.TextField(
         _("Estudos em destaque (EN)"),
@@ -285,14 +286,19 @@ class Project(TranslatableMixin, models.Model):
 
     @property
     def study_list(self):
-        """Estudos da coleção, cada um com o link da sua pasta no GitHub."""
-        studies = self.i18n_rows("studies", "path", "title", "detail")
+        """Estudos da coleção, cada um com as tecnologias e o link do código: a
+        pasta no repositório da coleção ou, com "https://", o próprio endereço."""
+        studies = self.i18n_rows("studies", "path", "title", "detail", "tags")
         for study in studies:
-            study["url"] = (
-                f"{self.github_url.rstrip('/')}/tree/HEAD/{study['path']}"
-                if self.github_url
-                else ""
-            )
+            study["tags"] = [t.strip() for t in study["tags"].split(",") if t.strip()]
+            if study["path"].startswith("https://"):
+                study["url"] = study["path"]
+            elif self.github_url:
+                study["url"] = (
+                    f"{self.github_url.rstrip('/')}/tree/HEAD/{study['path']}"
+                )
+            else:
+                study["url"] = ""
         return studies
 
     @property

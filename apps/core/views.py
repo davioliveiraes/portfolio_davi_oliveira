@@ -1,5 +1,6 @@
 import logging
 from dataclasses import dataclass
+from itertools import chain, zip_longest
 from urllib.parse import urlparse
 
 from django.conf import settings
@@ -21,6 +22,9 @@ from .links import get_hub_links, get_social_links
 from .models import Certification, Experience, Project, SkillCategory
 
 logger = logging.getLogger(__name__)
+
+# Quantos estudos de cada coleção entram no carrossel; os demais ficam na página dela
+STUDIES_PER_COLLECTION = 4
 
 
 def robots_txt(request: HttpRequest) -> HttpResponse:
@@ -78,6 +82,18 @@ def _ordered_projects():
     return sorted(Project.objects.all(), key=lambda p: blocks.index(p.category))
 
 
+def _study_cards(collections):
+    """Primeiros estudos de cada coleção, intercalados: um de cada por vez."""
+    groups = [
+        [
+            {**study, "collection": collection.title_i18n}
+            for study in collection.study_list[:STUDIES_PER_COLLECTION]
+        ]
+        for collection in collections
+    ]
+    return [study for study in chain(*zip_longest(*groups)) if study]
+
+
 def _palette_projects(projects):
     """Projetos reais para a busca (⌘K), cada um com o endereço da sua página."""
     return [{"title": p.title_i18n, "url": p.get_absolute_url()} for p in projects]
@@ -86,13 +102,15 @@ def _palette_projects(projects):
 def _home_context(form=None):
     """Contexto completo da one-page (todas as seções em uma renderização)."""
     projects = _ordered_projects()
+    collections = [p for p in projects if p.category == Project.Category.ESTUDO]
     certifications = list(Certification.objects.all())
     return {
         "experiences": Experience.objects.all(),
         "categories": SkillCategory.objects.prefetch_related("skills"),
         "projects": projects,
         "solutions": [p for p in projects if p.category == Project.Category.SOLUCAO],
-        "studies": [p for p in projects if p.category == Project.Category.ESTUDO],
+        "collections": collections,
+        "study_cards": _study_cards(collections),
         "palette_projects": _palette_projects(projects),
         "certifications": certifications,
         "certification_hours": sum(cert.hours or 0 for cert in certifications),

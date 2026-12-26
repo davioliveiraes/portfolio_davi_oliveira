@@ -194,7 +194,7 @@
         $$('.dialog-close', dialog).forEach((button) => button.addEventListener('click', () => dialog.close()));
     });
 
-    // ---------- Carrossel de arrastar (Soluções, em Projetos) ----------
+    // ---------- Carrossel de arrastar (Soluções, Estudos e Cursos) ----------
     // O trilho é uma rolagem horizontal de verdade com scroll-snap: toque e
     // trackpad funcionam nativamente. Aqui entram o arrasto com mouse, as setas,
     // o teclado (← →), a barra de progresso e o contador.
@@ -488,9 +488,9 @@
     // entram juntos (cards de uma grade) vêm em sequência curta. O que já está
     // à vista ao abrir a página não é escondido.
     const REVEAL = [
-        '.about-note > *', '.section-heading > *', '.group-heading', '.projects-track', '.studies-grid > .project',
+        '.about-note > *', '.section-heading > *', '.group-heading', '.projects-track', '.studies-track',
         '.skills-grid > .skill', '.experience > div', '.education-grid > .education', '.cert-heading',
-        '.certs-grid > .cert', '.contact-section > *', '.project-sheet > section',
+        '.certs-track', '.contact-section > *', '.project-sheet > section',
     ].join(',');
     if ('IntersectionObserver' in window && !reducedMotion.matches) {
         const reveal = new IntersectionObserver((entries) => {

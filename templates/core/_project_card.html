@@ -1,5 +1,5 @@
 {% load i18n portfolio %}
-{# Card de projeto, usado em Soluções e em Estudos. A imagem repete o link do título: fica fora do Tab e do leitor de tela. #}
+{# Card de projeto, usado em Soluções. A imagem repete o link do título: fica fora do Tab e do leitor de tela. #}
 <article class="project" id="projeto-{{ project.pk }}">
     <a class="project-image" href="{{ project.get_absolute_url }}" tabindex="-1" aria-hidden="true">
         {% include "core/_project_media.html" %}

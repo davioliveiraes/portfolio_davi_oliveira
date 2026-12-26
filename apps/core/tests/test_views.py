@@ -11,6 +11,7 @@ from django.utils.translation import override
 import pytest
 
 from apps.core.models import Contact, Project
+from apps.core.views import STUDIES_PER_COLLECTION
 
 
 @pytest.mark.django_db
@@ -213,7 +214,7 @@ class TestCurriculoPage:
             block = solutions if project.category == "solucao" else studies
             assert f'id="projeto-{project.pk}"' in block, project.title
         assert "4 projetos" in solutions
-        assert studies.count('<article class="project"') == 2
+        assert '<article class="project"' not in studies
         # Sem filtros nem modal: os blocos já separam e o card abre a página
         assert "data-filter" not in html
         assert "<template" not in html
@@ -229,7 +230,7 @@ class TestCurriculoPage:
     def test_cards_link_to_the_project_page(self, client: Client):
         response = client.get(reverse("core:curriculo"))
         html = response.content.decode()
-        for project in response.context["projects"]:
+        for project in response.context["solutions"]:
             card = project_card(html, project)
             url = f"/projetos/{project.slug}/"
             assert f'<a class="project-title" href="{url}">' in card
@@ -237,23 +238,69 @@ class TestCurriculoPage:
             assert f'href="{url}" tabindex="-1" aria-hidden="true"' in card
             assert "project-sheet" not in card
 
-    def test_only_solutions_are_a_carousel(self, client):
+    def test_solutions_studies_and_courses_are_carousels(self, client):
         html = client.get(reverse("core:curriculo")).content.decode()
-        # Soluções: um trilho rolável e focável, com setas reais ao lado do
-        # título. Experiência é linha do tempo; o resto fica em grade
-        assert html.count('<div class="carousel" data-carousel data-carousel-pin>') == 1
-        tracks = re.findall(r'<div class="carousel-track ([\w-]+)"[^>]*>', html)
-        assert tracks == ["projects-track"]
-        tag = re.search(r'<div class="carousel-track [^>]*>', html)[0]
-        assert 'tabindex="0"' in tag and 'role="region"' in tag
-        assert 'aria-roledescription="carrossel"' in tag
-        assert html.count('aria-label="Anterior"') == 1
-        assert html.count('aria-label="Próximo"') == 1
-        assert html.index('aria-label="Próximo"') < html.index("projects-track")
+        # Três trilhos roláveis e focáveis, cada um com as próprias setas ao
+        # lado do título. Experiência é linha do tempo; o resto fica em grade
+        carousels = html.split('<div class="carousel" data-carousel')[1:]
+        expected = [
+            ("projects-track", "Soluções"),
+            ("studies-track", "Estudos"),
+            ("certs-track", "Cursos & certificações"),
+        ]
+        assert len(carousels) == html.count("carousel-track") == len(expected)
+        for carousel, (track, label) in zip(carousels, expected):
+            tag = re.search(r'<div class="carousel-track [^>]*>', carousel)[0]
+            assert f'class="carousel-track {track}"' in tag
+            assert 'tabindex="0"' in tag and 'role="region"' in tag
+            assert 'aria-roledescription="carrossel"' in tag
+            assert f'aria-label="{label}"' in tag
+            heading = carousel.split(tag, 1)[0]
+            assert heading.count('aria-label="Anterior"') == 1
+            assert heading.count('aria-label="Próximo"') == 1
+            assert carousel.count('class="carousel-progress"') == 1
+        # Só Soluções fixa a página durante a rolagem
+        assert carousels[0].startswith(" data-carousel-pin>")
+        assert html.count("data-carousel-pin") == 1
         assert 'class="timeline" data-timeline' in html
-        assert 'class="certs-grid"' in html
         assert 'class="skills-grid"' in html
         assert 'class="education-grid"' in html
+
+    def test_study_cards_alternate_between_collections(self, client: Client):
+        response = client.get(reverse("core:curriculo"))
+        html = response.content.decode()
+        cards = response.context["study_cards"]
+        python, data = response.context["collections"]
+        assert len(cards) == html.count('<article class="study">')
+        assert len(cards) == 2 * STUDIES_PER_COLLECTION == 8
+        assert [card["collection"] for card in cards] == [
+            python.title,
+            data.title,
+        ] * STUDIES_PER_COLLECTION
+        assert [card["path"] for card in cards[::2]] == [
+            study["path"] for study in python.study_list[:STUDIES_PER_COLLECTION]
+        ]
+        first = html.split('<article class="study">', 2)[1]
+        assert 'href="https://github.com/davioliveiraes/banking_system_api"' in first
+        assert "<li>SQLite</li>" in first
+        assert "<img" not in first
+        # Abaixo do trilho, os links das duas coleções
+        links = html.split('class="study-collections"', 1)[1].split("</ul>", 1)[0]
+        for project in (python, data):
+            assert f'<li id="projeto-{project.pk}">' in links
+            assert f'href="/projetos/{project.slug}/"' in links
+
+    def test_uneven_collections_keep_every_study(self, client: Client):
+        Project.objects.filter(slug="projetos-python").update(studies="a | Só um")
+        cards = client.get(reverse("core:curriculo")).context["study_cards"]
+        assert len(cards) == 1 + STUDIES_PER_COLLECTION
+        assert cards[0]["title"] == "Só um"
+
+    def test_collections_without_studies_keep_their_links(self, client: Client):
+        Project.objects.filter(category="estudo").update(studies="", studies_en="")
+        html = client.get(reverse("core:curriculo")).content.decode()
+        assert "studies-track" not in html
+        assert 'class="study-collections"' in html
 
     def test_every_experience_is_listed_in_full(self, client: Client):
         response = client.get(reverse("core:curriculo"))
@@ -467,7 +514,7 @@ class TestProjectPage:
         repo = "https://github.com/davioliveiraes/data_science_projects"
         assert f'href="{repo}/tree/HEAD/rfm_customer_segmentation"' in html
         studies = html.split('<ul class="study-list">', 1)[1].split("</ul>", 1)[0]
-        assert studies.count("<li>") == 6
+        assert studies.count("<li>") == 7
         # Em Estudos, a lista ocupa o lugar de Problema e Solução
         assert ">Problema</h2>" not in html
         assert ">Solução</h2>" not in html

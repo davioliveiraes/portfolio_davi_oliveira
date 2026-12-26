@@ -1345,6 +1345,9 @@ msgstr "Studies"
 msgid "Repositórios de prática"
 msgstr "Practice repositories"
 
+msgid "Coleções completas"
+msgstr "Full collections"
+
 msgid "Como funciona"
 msgstr "How it works"
 

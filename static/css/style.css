@@ -669,7 +669,7 @@ html:not([data-theme="dark"]) .icon-moon {
     animation: settle 0.5s var(--ease-out);
 }
 
-/* Carrossel de arrastar (Soluções, em Projetos). O trilho rola de
+/* Carrossel de arrastar (Soluções, Estudos e Cursos). O trilho rola de
    verdade: toque e trackpad funcionam nativamente, o mouse arrasta via JS e
    o scroll-snap alinha cada slide. A folga de 8px evita que o foco visível e
    o zoom das imagens sejam cortados nas bordas do trilho. */
@@ -697,6 +697,12 @@ html:not([data-theme="dark"]) .icon-moon {
     scroll-padding-inline: 8px;
     padding: 8px;
     margin: -8px;
+}
+
+/* Cards só de texto: cabem três por vista */
+.studies-track,
+.certs-track {
+    --per-view: 3;
 }
 
 /* Sem nada para rolar (o JS marca .is-static), não há próximo para mostrar */
@@ -1070,7 +1076,7 @@ html:not(.js) .carousel-track {
     border-bottom: 1px solid var(--border);
 }
 
-/* Projetos: Soluções no carrossel e, abaixo, Estudos em cards menores */
+/* Projetos: Soluções e, abaixo, Estudos, cada um no seu carrossel */
 .group-heading {
     display: flex;
     justify-content: space-between;
@@ -1093,30 +1099,63 @@ html:not(.js) .carousel-track {
     border-top: 1px solid var(--border);
 }
 
-.studies-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 30px;
+.study {
+    display: flex;
+    flex-direction: column;
+    padding: 20px 0 4px;
+    border-top: 1px solid var(--border);
 }
 
-.studies-grid .project {
-    display: grid;
-    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
-    gap: 24px;
-    align-items: start;
+.study-collection {
+    font-size: 12px;
 }
 
-.studies-grid .project-body {
-    padding-top: 0;
-}
-
-.studies-grid .project-body h4 {
+.study h4 {
     font-size: 19px;
-    margin-top: 0;
+    letter-spacing: -0.03em;
+    line-height: 1.4;
+    margin: 10px 0 8px;
 }
 
-.studies-grid .image-action {
-    display: none;
+.study h4 a:hover {
+    color: var(--accent);
+}
+
+.study h4 svg {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin-left: 7px;
+    vertical-align: -2px;
+    color: var(--accent);
+}
+
+.study > p:not(.study-collection) {
+    font-size: 15px;
+}
+
+/* Tags alinhadas embaixo, seja qual for o tamanho do texto */
+.study .tags {
+    margin-top: auto;
+    padding-top: 18px;
+}
+
+.study-collections {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px 24px;
+    margin-top: 26px;
+    font-size: 13px;
+}
+
+.study-collections ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
 }
 
 .project-image {
@@ -1732,12 +1771,6 @@ img.swap-old {
     font-size: 13px;
 }
 
-.certs-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: 40px;
-}
-
 .cert {
     display: flex;
     flex-direction: column;
@@ -2336,9 +2369,9 @@ dialog::backdrop {
         gap: 12px;
     }
 
-    .studies-grid .project {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 19px;
+    .studies-track,
+    .certs-track {
+        --per-view: 2;
     }
 
     .project-sheet > section {
@@ -2408,11 +2441,6 @@ dialog::backdrop {
 
     .experience {
         column-gap: 72px;
-    }
-
-    .certs-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: 28px;
     }
 
     .section {
@@ -2640,7 +2668,9 @@ dialog::backdrop {
         --gap: 20px;
     }
 
-    .projects-track {
+    .projects-track,
+    .studies-track,
+    .certs-track {
         --slide: 86%;
     }
 
@@ -2661,7 +2691,6 @@ dialog::backdrop {
         padding-top: 28px;
     }
 
-    .studies-grid,
     .study-list {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -2780,14 +2809,16 @@ dialog::backdrop {
         padding-top: 21px;
     }
 
+    /* Título em cima; total e setas dividem a linha de baixo */
+    .studies-heading,
     .cert-heading {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 6px;
+        flex-wrap: wrap;
+        gap: 6px 16px;
     }
 
-    .certs-grid {
-        grid-template-columns: minmax(0, 1fr);
+    .studies-heading h3,
+    .cert-heading h3 {
+        flex-basis: 100%;
     }
 
     .cert {
@@ -2982,6 +3013,7 @@ dialog::backdrop {
     }
 
     .project,
+    .study,
     .skill,
     .experience,
     .education,

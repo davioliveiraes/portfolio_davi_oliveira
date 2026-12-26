@@ -234,7 +234,8 @@ class TestProjectHelpers:
             solution_en="First point\nSecond point",
             skills="APIs, , Testes ",
             flow="Entrada | Planilha\n\nSaída",
-            studies="pasta/a | Título | Com a | b no meio",
+            studies="pasta/a | Título | O que foi feito | Flask, , SQL \n"
+            "https://github.com/x/outro | Repositório próprio | Texto",
             github_url="https://github.com/x/repo/",
         )
         assert project.context_i18n == "Contexto"
@@ -248,16 +249,27 @@ class TestProjectHelpers:
             {
                 "path": "pasta/a",
                 "title": "Título",
-                "detail": "Com a | b no meio",
+                "detail": "O que foi feito",
+                "tags": ["Flask", "SQL"],
                 "url": "https://github.com/x/repo/tree/HEAD/pasta/a",
-            }
+            },
+            {
+                "path": "https://github.com/x/outro",
+                "title": "Repositório próprio",
+                "detail": "Texto",
+                "tags": [],
+                "url": "https://github.com/x/outro",
+            },
         ]
         with translation.override("en"):
             assert project.solution_list == ["First point", "Second point"]
             # Sem tradução, cai no português
             assert project.skill_list == ["APIs", "Testes"]
         project.github_url = ""
-        assert project.study_list[0]["url"] == ""
+        assert [study["url"] for study in project.study_list] == [
+            "",
+            "https://github.com/x/outro",
+        ]
 
     def test_slug_comes_from_the_title_and_never_repeats(self):
         first = Project.objects.create(title="Ação & Reação", description="x.")
@@ -513,6 +525,29 @@ class TestExperienceHelpers:
         assert (extra.slug, extra.category) == ("so-no-admin", "solucao")
         assert Project.objects.get(slug="projetos-python").solution == ""
         assert Project.objects.filter(category="estudo").count() == 2
+
+    def test_studies_carousel_is_reversible(self):
+        migration = import_module("apps.core.migrations.0048_studies_carousel")
+        editor = SimpleNamespace(connection=connection)
+        projects = Project.objects.filter(category="estudo")
+        applied = {p.slug: (p.studies, p.studies_en) for p in projects.all()}
+        python = projects.get(slug="projetos-python")
+        assert len(python.study_list) == 8
+        assert len(projects.get(slug="ciencia-de-dados").study_list) == 7
+        # Os textos que já existiam continuam os da 0043
+        assert python.study_list[4]["title"] == "API de pagamento PIX"
+        assert python.study_list[4]["tags"] == ["Flask", "WebSocket"]
+
+        migration.restore_studies(apps, editor)
+        python.refresh_from_db()
+        assert [study["path"] for study in python.study_list][:2] == [
+            "payment_api",
+            "delivery_mongodb_api",
+        ]
+        assert not any(study["tags"] for study in python.study_list)
+
+        migration.apply_studies(apps, editor)
+        assert {p.slug: (p.studies, p.studies_en) for p in projects.all()} == applied
 
     def test_atalho_card_cites_current_test_count(self):
         migration = import_module("apps.core.migrations.0036_atalho_test_count")
